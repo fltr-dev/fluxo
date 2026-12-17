@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, Lock } from "lucide-react"
+import { CircleAlert, CircleCheck, Lock } from "@/components/icons"
 import { AuthError } from "next-auth"
 import { redirect } from "next/navigation"
 import { signIn } from "@/auth"

@@ -1,6 +1,6 @@
 "use client"
 
-import { Eye, LoaderCircle } from "lucide-react"
+import { Eye, LoaderCircle } from "@/components/icons"
 import { useEffect, useState } from "react"
 import { accountGroups } from "@/components/account-avatar"
 import { Field, fieldClass, Money } from "@/components/bits"

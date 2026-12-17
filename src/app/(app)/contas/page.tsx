@@ -1,5 +1,6 @@
 import { desc } from "drizzle-orm"
-import { Archive, Banknote, ChartPie, ChevronRight, CircleAlert, CircleCheck, CreditCard as CreditCardIcon, Landmark, Pencil, PiggyBank, Plus, ShieldCheck, Wallet } from "lucide-react"
+import { Archive, Banknote, ChartPie, ChevronRight, CircleAlert, CircleCheck, CreditCard as CreditCardIcon, Landmark, Pencil, PiggyBank, Plus, ShieldCheck, Wallet } from "@/components/icons"
+import { Tip } from "@/components/ui/tooltip"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { AccountAvatar } from "@/components/account-avatar"
@@ -85,9 +86,9 @@ export default async function ConnectionsPage({ searchParams }: PageProps<"/cont
         </span>
       </span>
       <Money value={a.balance} className="text-sm font-medium" />
-      <Link href={here({ editar: a.id })} scroll={false} className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "relative z-10 size-10 md:size-8")} aria-label={`Editar ${a.name}`}>
+      <Tip label={`Editar ${a.name}`}><Link href={here({ editar: a.id })} scroll={false} className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "relative z-10 size-10 md:size-8")} aria-label={`Editar ${a.name}`}>
         <Pencil />
-      </Link>
+      </Link></Tip>
     </div>
   )
 
@@ -103,9 +104,9 @@ export default async function ConnectionsPage({ searchParams }: PageProps<"/cont
       billDueDate={a.billDueDate}
       href={`/contas/${a.id}`}
     >
-      <Link href={here({ editar: a.id })} scroll={false} className="relative z-10 grid size-10 shrink-0 place-items-center rounded-lg hover:bg-black/10 md:size-8 [&_svg]:size-4" aria-label={`Editar ${a.name}`}>
+      <Tip label={`Editar ${a.name}`}><Link href={here({ editar: a.id })} scroll={false} className="relative z-10 grid size-10 shrink-0 place-items-center rounded-lg hover:bg-black/10 md:size-8 [&_svg]:size-4" aria-label={`Editar ${a.name}`}>
         <Pencil />
-      </Link>
+      </Link></Tip>
     </CreditCard>
   )
 
@@ -240,9 +241,9 @@ export default async function ConnectionsPage({ searchParams }: PageProps<"/cont
           <Card>
             <CardHeader className="flex items-center justify-between">
               <CardTitle className="font-semibold">Conexões</CardTitle>
-              <Link href="/contas?conexao=1" className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "size-10 md:size-8")} aria-label="Adicionar conexão">
+              <Tip label="Adicionar conexão"><Link href="/contas?conexao=1" className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "size-10 md:size-8")} aria-label="Adicionar conexão">
                 <Plus />
-              </Link>
+              </Link></Tip>
             </CardHeader>
             <CardContent className="grid grid-cols-1">
               {insts.length === 0 && (
@@ -280,7 +281,7 @@ export default async function ConnectionsPage({ searchParams }: PageProps<"/cont
 
           <Card>
             <CardHeader>
-              <CardTitle className="font-semibold">Histórico de sincronizações</CardTitle>
+              <CardTitle className="font-semibold">Histórico de Sincronizações</CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-1">
               {runs.length === 0 && <p className="py-3 text-sm text-muted-foreground">Nenhuma sincronização ainda.</p>}
@@ -306,7 +307,7 @@ export default async function ConnectionsPage({ searchParams }: PageProps<"/cont
       </div>
 
       {sp.conexao && (
-        <RouteDialog closeHref="/contas" title="Adicionar conexão" description="Cole o Item ID gerado na sua aplicação da Pluggy (não o do site meu.pluggy.ai).">
+        <RouteDialog closeHref="/contas" title="Adicionar Conexão" description="Cole o Item ID gerado na sua aplicação da Pluggy (não o do site meu.pluggy.ai).">
           <form action={addAndClose} className="grid gap-4">
             <Field label="Item ID" hint="dashboard.pluggy.ai › sua aplicação › Ir para Demo › ⋮ › Copiar Item ID.">
               <input name="pluggyItemId" required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" pattern="[0-9a-fA-F-]{36}" className={cn(fieldClass, "font-mono")} />
@@ -329,7 +330,7 @@ export default async function ConnectionsPage({ searchParams }: PageProps<"/cont
       )}
 
       {sp.conta && (
-        <RouteDialog closeHref="/contas" title="Nova conta manual" description="Para dinheiro em espécie ou contas sem Open Finance.">
+        <RouteDialog closeHref="/contas" title="Nova Conta Manual" description="Para dinheiro em espécie ou contas sem Open Finance.">
           <form action={createAccountAndClose} className="grid gap-4">
             <AccountFields defaultBank={null} defaultColor={null} placeholder="Ex.: Carteira" />
             <div className="grid grid-cols-2 gap-3">

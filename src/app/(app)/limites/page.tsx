@@ -1,5 +1,6 @@
-import { Gauge, Pencil, Plus, Trash2 } from "lucide-react"
+import { Gauge, Pencil, Plus, Trash2 } from "@/components/icons"
 import Link from "next/link"
+import { Tip } from "@/components/ui/tooltip"
 import { redirect } from "next/navigation"
 import { Bar, CancelLink, Empty, Field, fieldClass, FormActions, PageTitle, hide } from "@/components/bits"
 import { FormSelect } from "@/components/form-select"
@@ -69,7 +70,7 @@ export default async function LimitsPage({ searchParams }: PageProps<"/limites">
 
   return (
     <div className="grid gap-5">
-      <PageTitle title="Limites de gasto" description={`${monthLabel(ym)} · pendentes contam; transferências e ignoradas não.`}>
+      <PageTitle title="Limites de Gasto" description={`${monthLabel(ym)} · pendentes contam; transferências e ignoradas não.`}>
         <Link href="/limites?novo=1" className={buttonVariants()}>
           <Plus />
           Novo limite
@@ -111,7 +112,7 @@ export default async function LimitsPage({ searchParams }: PageProps<"/limites">
 
           <Card className="gap-0 pb-0">
             <CardHeader className="flex flex-wrap items-center justify-between gap-2 pb-3">
-              <CardTitle className="font-semibold">Uso por limite</CardTitle>
+              <CardTitle className="font-semibold">Uso por Limite</CardTitle>
               <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-primary" />Abaixo de 80%</span>
                 <span className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-amber-500" />Atenção · 80%+</span>
@@ -172,9 +173,9 @@ export default async function LimitsPage({ searchParams }: PageProps<"/limites">
                       <td className={cn("px-3 text-right font-medium tabular-nums", l.limit - l.spent < 0 && "text-expense")}>{hide(brl(l.limit - l.spent))}</td>
                       <td className="pr-4">
                         <span className="flex justify-end gap-0.5">
-                          <Link href={`/limites?editar=${l.id}`} className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label={`Editar limite de ${l.label}`}>
+                          <Tip label={`Editar limite de ${l.label}`}><Link href={`/limites?editar=${l.id}`} className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label={`Editar limite de ${l.label}`}>
                             <Pencil />
-                          </Link>
+                          </Link></Tip>
                           <form action={deleteLimit}>
                             <input type="hidden" name="id" value={l.id} />
                             <Button type="submit" variant="ghost" size="icon-sm" aria-label={`Remover limite de ${l.label}`}>

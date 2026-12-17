@@ -1,8 +1,9 @@
 "use client"
 
 import { Popover } from "@base-ui/react/popover"
-import { ChevronDownIcon, ChevronRightIcon, LoaderCircle, PlusIcon } from "lucide-react"
+import { ChevronDownIcon, ChevronRightIcon, LoaderCircle, PlusIcon } from "@/components/icons"
 import { DynamicIcon, iconNames } from "lucide-react/dynamic"
+import { GLYPHS } from "@/components/category-glyphs"
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
 import { quickSubcategory } from "@/app/(app)/categorias/actions"
 import { fieldClass } from "@/components/bits"
@@ -43,9 +44,10 @@ const HOVER_DELAY = 90
 const KEBAB = new Map(iconNames.map((n) => [n.replaceAll("-", ""), n]))
 
 function CatCircle({ c, className }: { c: Cat; className?: string }) {
+  const Glyph = GLYPHS[c.icon ?? "Tag"]
   return (
     <span className={cn("cat-icon grid size-6 shrink-0 place-items-center rounded-full", className)} style={{ "--c": c.color } as React.CSSProperties} aria-hidden>
-      <DynamicIcon name={KEBAB.get(c.icon?.toLowerCase() ?? "") ?? "tag"} className="size-3.5" />
+      {Glyph ? <Glyph className="size-3.5" /> : <DynamicIcon name={KEBAB.get(c.icon?.toLowerCase() ?? "") ?? "tag"} className="size-3.5" strokeWidth={1.5} />}
     </span>
   )
 }

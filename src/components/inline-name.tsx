@@ -1,6 +1,6 @@
 "use client"
 
-import { Pencil } from "lucide-react"
+import { Pencil } from "@/components/icons"
 import { useOptimistic, useRef, useState, useTransition } from "react"
 import { useSettings } from "@/components/settings-dialog"
 import { actionError } from "@/components/swipe-row"

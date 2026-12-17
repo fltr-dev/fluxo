@@ -12,24 +12,26 @@ type Fixed = { kind: "fixed"; cls: AssetClass; name: string; broker: string; rat
 type Variable = { kind: "variable"; cls: AssetClass; code: string; name: string; broker: string; from: number; to: number; buys: [number, number][] }
 type Asset = Fixed | Variable
 
-// buys: [mês relativo ao atual (0 = este mês, −12 = um ano atrás), valor (renda fixa) ou quantidade (renda variável)]
+// buys: [mês relativo ao atual (0 = este mês, −12 = um ano atrás), valor (renda fixa) ou quantidade (renda variável)].
+// A maior parte foi comprada antes da janela de 12 meses: assim o gráfico do patrimônio mostra o mercado subindo e
+// caindo, e não uma escada de compras; ficam só alguns aportes recentes.
 const ASSETS: Asset[] = [
   { kind: "fixed", cls: "POS_FIXADO", name: "Tesouro Selic 2029", broker: "XP Investimentos", rate: "Selic + 0,05%", monthly: 0.0112, due: 30, buys: [[-18, 15000], [-8, 5000]] },
-  { kind: "fixed", cls: "POS_FIXADO", name: "LCI Itaú 94% CDI", broker: "Itaú", rate: "94% CDI", monthly: 0.0099, due: 7, buys: [[-9, 15000]] },
-  { kind: "fixed", cls: "PRE_FIXADO", name: "Tesouro Prefixado 2029", broker: "XP Investimentos", rate: "13,42% a.a.", monthly: 0.0106, due: 27, buys: [[-10, 12000]] },
-  { kind: "fixed", cls: "PRE_FIXADO", name: "CDB C6 13,2% a.a.", broker: "XP Investimentos", rate: "13,2% a.a.", monthly: 0.0104, due: 16, buys: [[-7, 8000]] },
-  { kind: "fixed", cls: "INFLACAO", name: "Tesouro IPCA+ 2035", broker: "XP Investimentos", rate: "IPCA + 7,12%", monthly: 0.0093, due: 103, buys: [[-6, 10000]] },
-  { kind: "variable", cls: "ACOES", code: "ITSA4", name: "Itaúsa PN", broker: "XP Investimentos", from: 8.95, to: 10.84, buys: [[-11, 400], [-8, 300], [-4, 300], [-1, 100]] },
-  { kind: "variable", cls: "ACOES", code: "BBAS3", name: "Banco do Brasil ON", broker: "XP Investimentos", from: 23.5, to: 27.95, buys: [[-10, 300]] },
-  { kind: "variable", cls: "ACOES", code: "PETR4", name: "Petrobras PN", broker: "XP Investimentos", from: 30.2, to: 36.72, buys: [[-9, 200]] },
-  { kind: "variable", cls: "ACOES", code: "WEGE3", name: "WEG ON", broker: "XP Investimentos", from: 40.1, to: 35.2, buys: [[-7, 150]] },
-  { kind: "variable", cls: "FII", code: "MXRF11", name: "Maxi Renda", broker: "XP Investimentos", from: 9.7, to: 10.12, buys: [[-12, 1000], [-6, 500]] },
-  { kind: "variable", cls: "FII", code: "HGLG11", name: "CSHG Logística", broker: "XP Investimentos", from: 156, to: 162.4, buys: [[-11, 40]] },
-  { kind: "variable", cls: "FII", code: "KNRI11", name: "Kinea Renda Imobiliária", broker: "XP Investimentos", from: 141, to: 136.8, buys: [[-8, 30]] },
-  { kind: "variable", cls: "BDR", code: "AAPL34", name: "Apple", broker: "XP Investimentos", from: 50, to: 61.85, buys: [[-9, 80]] },
-  { kind: "variable", cls: "BDR", code: "NVDC34", name: "NVIDIA", broker: "XP Investimentos", from: 16, to: 29.1, buys: [[-6, 100]] },
-  { kind: "variable", cls: "CRIPTO", code: "BTC", name: "Bitcoin", broker: "Binance", from: 300000, to: 352400, buys: [[-10, 0.0185]] },
-  { kind: "variable", cls: "CRIPTO", code: "ETH", name: "Ethereum", broker: "Binance", from: 13800, to: 12150, buys: [[-5, 0.42]] },
+  { kind: "fixed", cls: "POS_FIXADO", name: "LCI Itaú 94% CDI", broker: "Itaú", rate: "94% CDI", monthly: 0.0099, due: 7, buys: [[-15, 15000]] },
+  { kind: "fixed", cls: "PRE_FIXADO", name: "Tesouro Prefixado 2029", broker: "XP Investimentos", rate: "13,42% a.a.", monthly: 0.0106, due: 27, buys: [[-14, 12000]] },
+  { kind: "fixed", cls: "PRE_FIXADO", name: "CDB C6 13,2% a.a.", broker: "XP Investimentos", rate: "13,2% a.a.", monthly: 0.0104, due: 16, buys: [[-13, 8000]] },
+  { kind: "fixed", cls: "INFLACAO", name: "Tesouro IPCA+ 2035", broker: "XP Investimentos", rate: "IPCA + 7,12%", monthly: 0.0093, due: 103, buys: [[-14, 10000]] },
+  { kind: "variable", cls: "ACOES", code: "ITSA4", name: "Itaúsa PN", broker: "XP Investimentos", from: 8.95, to: 10.84, buys: [[-16, 400], [-14, 300], [-4, 300], [-1, 100]] },
+  { kind: "variable", cls: "ACOES", code: "BBAS3", name: "Banco do Brasil ON", broker: "XP Investimentos", from: 23.5, to: 27.95, buys: [[-15, 300]] },
+  { kind: "variable", cls: "ACOES", code: "PETR4", name: "Petrobras PN", broker: "XP Investimentos", from: 30.2, to: 36.72, buys: [[-14, 200]] },
+  { kind: "variable", cls: "ACOES", code: "WEGE3", name: "WEG ON", broker: "XP Investimentos", from: 40.1, to: 35.2, buys: [[-13, 150]] },
+  { kind: "variable", cls: "FII", code: "MXRF11", name: "Maxi Renda", broker: "XP Investimentos", from: 9.7, to: 10.12, buys: [[-17, 1000], [-10, 500]] },
+  { kind: "variable", cls: "FII", code: "HGLG11", name: "CSHG Logística", broker: "XP Investimentos", from: 156, to: 162.4, buys: [[-16, 40]] },
+  { kind: "variable", cls: "FII", code: "KNRI11", name: "Kinea Renda Imobiliária", broker: "XP Investimentos", from: 141, to: 136.8, buys: [[-13, 30]] },
+  { kind: "variable", cls: "BDR", code: "AAPL34", name: "Apple", broker: "XP Investimentos", from: 50, to: 61.85, buys: [[-14, 80]] },
+  { kind: "variable", cls: "BDR", code: "NVDC34", name: "NVIDIA", broker: "XP Investimentos", from: 16, to: 29.1, buys: [[-13, 100]] },
+  { kind: "variable", cls: "CRIPTO", code: "BTC", name: "Bitcoin", broker: "Binance", from: 300000, to: 352400, buys: [[-15, 0.0185]] },
+  { kind: "variable", cls: "CRIPTO", code: "ETH", name: "Ethereum", broker: "Binance", from: 13800, to: 12150, buys: [[-13, 0.42]] },
 ]
 
 // Proventos: [ticker, meses (relativos) em que paga, dia, valor por cota, tipo]; o mês +1 é anúncio, a receber
@@ -44,11 +46,16 @@ const INCOME: [string, number[], number, number, TradeType][] = [
 ]
 
 const round2 = (n: number) => Math.round(n * 100) / 100
-// Preço no mês: reta do preço de um ano atrás até o de hoje com uma ondulação que zera nas pontas
+// Oscilação de cada classe: cripto balança muito, FII quase nada
+const SWING: Partial<Record<AssetClass, number>> = { ACOES: 0.22, BDR: 0.28, FII: 0.1, CRIPTO: 0.4 }
+// Preço no mês: reta do preço de um ano atrás até o de hoje + um ciclo do mercado (igual para todos) e uma onda
+// própria de cada ativo; o envelope sin(πt) zera as duas pontas, então o preço de hoje continua o de \`to\`
 const priceAt = (a: Variable, offset: number) => {
   if (offset <= -12) return a.from
   const t = (offset + 12) / 12
-  return round2(a.from + (a.to - a.from) * t + Math.sin(t * Math.PI * 3) * (a.to + a.from) * 0.025)
+  const phase = [...a.code].reduce((s, c) => s + c.charCodeAt(0), 0) % 7
+  const wave = Math.sin(Math.PI * t) * (0.65 * Math.sin(2 * Math.PI * 2.4 * t + 0.6) + 0.35 * Math.sin(2 * Math.PI * 4.1 * t + phase))
+  return round2(a.from + (a.to - a.from) * t + wave * (a.to + a.from) * 0.5 * (SWING[a.cls] ?? 0.05))
 }
 const heldAt = (a: Asset, offset: number) => a.buys.filter(([m]) => m <= offset).reduce((sum, [, q]) => sum + q, 0)
 const fixedValueAt = (a: Fixed, offset: number) => round2(a.buys.filter(([m]) => m <= offset).reduce((sum, [m, amount]) => sum + amount * (1 + a.monthly) ** (offset - m), 0))

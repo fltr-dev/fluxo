@@ -1,6 +1,6 @@
 "use client"
 
-import { RotateCw, TriangleAlert } from "lucide-react"
+import { RotateCw, TriangleAlert } from "@/components/icons"
 import { Logo } from "@/components/logo"
 import { Button, buttonVariants } from "@/components/ui/button"
 

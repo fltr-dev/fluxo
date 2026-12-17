@@ -1,6 +1,6 @@
 "use client"
 
-import { X } from "lucide-react"
+import { X } from "@/components/icons"
 import { useEffect, useState } from "react"
 import type { Undo } from "@/app/(app)/transacoes/actions"
 import { Button } from "@/components/ui/button"

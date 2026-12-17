@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next"
-import { Geist_Mono, Manrope } from "next/font/google"
+import { Geist, Geist_Mono } from "next/font/google"
 import { cookies } from "next/headers"
 import { Toaster } from "@/components/ui/sonner"
+import { TooltipProvider } from "@/components/ui/tooltip"
 import { primaryCss, primaryFromCookie, themeFromCookie } from "@/lib/theme"
 import "./globals.css"
 
-// Manrope na interface (algarismos tabulares nos valores); Geist Mono para IDs e versão — DESIGN.md
-const manrope = Manrope({ variable: "--font-sans", subsets: ["latin"] })
+// Geist na interface; Geist Mono nos números, valores e rótulos (utilitário `num`) — DESIGN.md
+const geist = Geist({ variable: "--font-sans", subsets: ["latin"] })
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] })
 
 export const metadata: Metadata = {
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
 }
 
 // Cor da barra do navegador/PWA acompanha o fundo escolhido em Configurações (sem escolha, o tema do sistema)
-const BG = { light: "#fafafa", dark: "#09090b", dim: "#232326" }
+const BG = { light: "#f3f3f1", dark: "#09090a", dim: "#232326" }
 export async function generateViewport(): Promise<Viewport> {
   const theme = themeFromCookie((await cookies()).get("theme")?.value)
   return {
@@ -45,12 +46,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // "sidebar=collapsed": sidebar recolhida; o atributo dá a largura (--sidebar-w) a toda a página
   const sidebar = jar.get("sidebar")?.value === "collapsed" ? "collapsed" : "expanded"
   return (
-    <html lang="pt-BR" data-sidebar={sidebar} className={`${manrope.variable} ${geistMono.variable} h-full antialiased ${theme === "system" ? "" : theme} ${privacy ? "privacy" : ""} ${dots ? "privacy-dots" : ""}`}>
+    <html lang="pt-BR" data-sidebar={sidebar} className={`${geist.variable} ${geistMono.variable} h-full antialiased ${theme === "system" ? "" : theme} ${privacy ? "privacy" : ""} ${dots ? "privacy-dots" : ""}`}>
       <head>
         <style id="app-primary" dangerouslySetInnerHTML={{ __html: primary }} />
       </head>
       <body className="min-h-full">
-        {children}
+        {/* um só atraso para as dicas dos botões de ícone; passar de um botão para o vizinho troca a dica na hora */}
+        <TooltipProvider>{children}</TooltipProvider>
         <Toaster />
         {/* blur do modo privado para texto SVG (eixos dos gráficos): o Chrome ignora filter: blur() em elementos SVG */}
         <svg aria-hidden className="absolute size-0">

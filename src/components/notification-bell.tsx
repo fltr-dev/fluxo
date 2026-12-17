@@ -1,6 +1,6 @@
 "use client"
 
-import { Bell, BellRing, CalendarClock, CircleAlert, Gauge, Settings, Wallet } from "lucide-react"
+import { Bell, CalendarClock, CircleAlert, Gauge, Settings, Wallet } from "@/components/icons"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
@@ -40,10 +40,11 @@ export function NotificationBell({ items, unread }: { items: BellItem[]; unread:
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        render={<Button variant="ghost" size="icon-sm" className="relative max-md:size-9" aria-label={unread ? `Avisos (${unread} novos)` : "Avisos"} title="Avisos" />}
+        render={<Button variant="outline" size="icon-lg" className="relative rounded-xl" aria-label={unread ? `Avisos (${unread} ${unread === 1 ? "novo" : "novos"})` : "Avisos"} title="Avisos" />}
       >
-        {unread ? <BellRing /> : <Bell />}
-        {unread > 0 && <span className="absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-full border-2 border-background bg-expense px-0.5 text-[10px] leading-3 font-extrabold text-white tabular-nums">{unread > 9 ? "9+" : unread}</span>}
+        <Bell />
+        {/* ponto vermelho do canvas; o número fica no rótulo e na lista */}
+        {unread > 0 && <span className="absolute top-2 right-2 size-[7px] rounded-full bg-expense shadow-[0_0_0_2px_var(--background)]" />}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(24rem,calc(100vw-1.5rem))] gap-0 p-0">
         <div className="flex items-center gap-2 border-b px-4 py-3">
@@ -57,7 +58,7 @@ export function NotificationBell({ items, unread }: { items: BellItem[]; unread:
             variant="ghost"
             size="icon-xs"
             aria-label="Configurar avisos"
-            title="Configurar avisos e push"
+            tooltip="Configurar avisos e push"
             onClick={() => {
               setOpen(false)
               settings.open("notifications")

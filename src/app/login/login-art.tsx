@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, ShoppingCart } from "lucide-react"
+import { BriefcaseBusiness, ShoppingCart } from "@/components/icons"
 import { cn } from "@/lib/utils"
 
 // Ondas do símbolo do fluxo (a de trás translúcida, a da frente cheia), periódicas: dois ciclos no desenho,

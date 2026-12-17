@@ -1,12 +1,13 @@
 "use client"
 
-import { Check, Funnel } from "lucide-react"
+import { Check, Funnel } from "@/components/icons"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { cn } from "@/lib/utils"
 
 /** Menu cujas opções são links (ex.: período, que vive na URL). */
 export function MenuLinks({ label, ariaLabel, items }: { label: React.ReactNode; ariaLabel?: string; items: { label: string; href: string; active?: boolean }[] }) {
@@ -59,13 +60,13 @@ export function SearchInput({ defaultValue, className, ...props }: React.Compone
   )
 }
 
-export function FilterSheet({ count, children }: { count: number; children: React.ReactNode }) {
+export function FilterSheet({ count, children, iconOnly }: { count: number; children: React.ReactNode; iconOnly?: boolean }) {
   return (
     <Sheet>
-      <SheetTrigger render={<Button variant="outline" />}>
+      <SheetTrigger render={<Button variant="outline" size={iconOnly ? "icon-lg" : "default"} className={cn(iconOnly && "relative rounded-xl")} aria-label={iconOnly ? "Filtros" : undefined} />}>
         <Funnel />
-        Filtros
-        {count > 0 && <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums">{count}</span>}
+        {!iconOnly && "Filtros"}
+        {count > 0 && <span className={cn("rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums", iconOnly && "absolute -top-1.5 -right-1.5")}>{count}</span>}
       </SheetTrigger>
       <SheetContent side="right" className="w-full gap-0 sm:max-w-sm">
         <SheetHeader className="border-b px-6 py-5">

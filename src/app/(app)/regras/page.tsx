@@ -1,5 +1,6 @@
 import { asc, eq } from "drizzle-orm"
-import { ChevronRight, CircleCheck, ListChecks, Pencil, Plus, Trash2 } from "lucide-react"
+import { ChevronRight, CircleCheck, ListChecks, Pencil, Plus, Trash2 } from "@/components/icons"
+import { Tip } from "@/components/ui/tooltip"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { CancelLink, Empty, FormActions, PageTitle, hide } from "@/components/bits"
@@ -46,7 +47,7 @@ export default async function RulesPage({ searchParams }: PageProps<"/regras">) 
 
   return (
     <div className="grid gap-5">
-      <PageTitle title="Regras de categorização" description="Aplicadas em ordem a cada transação nova. A primeira que casar vence.">
+      <PageTitle title="Regras de Categorização" description="Aplicadas em ordem a cada transação nova. A primeira que casar vence.">
         <form action={applyRulesToExisting}>
           <Button type="submit" variant="outline">Aplicar às existentes</Button>
         </form>
@@ -145,9 +146,9 @@ export default async function RulesPage({ searchParams }: PageProps<"/regras">) 
                       </td>
                       <td className="pr-4">
                         <span className="flex justify-end gap-0.5">
-                          <Link href={`/regras?editar=${r.id}`} scroll={false} className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label="Editar e ver prévia">
+                          <Tip label="Editar e ver prévia"><Link href={`/regras?editar=${r.id}`} scroll={false} className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label="Editar e ver prévia">
                             <Pencil />
-                          </Link>
+                          </Link></Tip>
                           <form action={deleteRule}>
                             <input type="hidden" name="id" value={r.id} />
                             <Button type="submit" variant="ghost" size="icon-sm" aria-label="Excluir regra" className="text-muted-foreground hover:text-destructive">

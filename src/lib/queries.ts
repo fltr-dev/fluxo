@@ -241,8 +241,8 @@ export async function netWorth(months: string[]) {
 }
 
 export async function limitsWithUsage(period: Period) {
-  const r = await db.execute<{ id: number; category_id: number; monthly_amount: string; name: string; parent_name: string | null; spent: number }>(sql`
-    select l.id, l.category_id, l.monthly_amount, c.name, p.name as parent_name,
+  const r = await db.execute<{ id: number; category_id: number; monthly_amount: string; name: string; parent_name: string | null; icon: string | null; spent: number }>(sql`
+    select l.id, l.category_id, l.monthly_amount, c.name, p.name as parent_name, coalesce(c.icon, p.icon) as icon,
       coalesce((
         select -sum(t.amount) from transactions t
         where t.kind = 'EXPENSE' and not t.ignored and t.date between ${period.from} and ${period.to}
@@ -254,6 +254,8 @@ export async function limitsWithUsage(period: Period) {
     id: x.id,
     categoryId: x.category_id,
     label: x.parent_name ? `${x.parent_name} / ${x.name}` : x.name,
+    name: x.name,
+    icon: x.icon,
     limit: Number(x.monthly_amount),
     spent: x.spent,
   }))

@@ -1,5 +1,5 @@
 import { inArray } from "drizzle-orm"
-import { ChevronRight, CircleAlert, ExternalLink } from "lucide-react"
+import { ChevronRight, CircleAlert, ExternalLink } from "@/components/icons"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { AccountAvatar } from "@/components/account-avatar"

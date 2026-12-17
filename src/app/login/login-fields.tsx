@@ -1,6 +1,7 @@
 "use client"
 
-import { ArrowBigUpDash, Eye, EyeOff, LoaderCircle } from "lucide-react"
+import { Tip } from "@/components/ui/tooltip"
+import { ArrowBigUpDash, Eye, EyeOff, LoaderCircle } from "@/components/icons"
 import { useState, type KeyboardEvent } from "react"
 import { useFormStatus } from "react-dom"
 import { Button } from "@/components/ui/button"
@@ -55,6 +56,7 @@ export function LoginFields({ invalid }: { invalid?: boolean }) {
             onBlur={() => setCaps(false)}
             className={`${field} pr-12`}
           />
+          <Tip label={show ? "Esconder senha" : "Mostrar senha"}>
           <button
             type="button"
             aria-label="Mostrar senha"
@@ -65,6 +67,7 @@ export function LoginFields({ invalid }: { invalid?: boolean }) {
           >
             {show ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
           </button>
+          </Tip>
         </div>
       </div>
 

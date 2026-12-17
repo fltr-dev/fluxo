@@ -41,7 +41,7 @@ export default async function ReservePage() {
 
   return (
     <div className="grid gap-5">
-      <PageTitle title="Reserva de emergência" description="Quantos meses de despesa você cobre com as contas marcadas como reserva." />
+      <PageTitle title="Reserva de Emergência" description="Quantos meses de despesa você cobre com as contas marcadas como reserva." />
 
       <Card className="gap-0 py-0">
         <CardContent className="grid gap-5 p-6">
@@ -93,7 +93,7 @@ export default async function ReservePage() {
       <form action={saveSettings} className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="font-semibold">Contas da reserva</CardTitle>
+            <CardTitle className="font-semibold">Contas da Reserva</CardTitle>
             <p className="text-sm text-muted-foreground">A reserva soma o saldo atual das contas marcadas.</p>
           </CardHeader>
           <CardContent className="grid">
@@ -112,7 +112,7 @@ export default async function ReservePage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="font-semibold">Alvo da reserva</CardTitle>
+            <CardTitle className="font-semibold">Alvo da Reserva</CardTitle>
             <p className="text-sm text-muted-foreground">Escolha como definir o valor ideal.</p>
           </CardHeader>
           <CardContent className="grid gap-3">
@@ -147,7 +147,7 @@ export default async function ReservePage() {
       <Card>
         <CardHeader className="flex flex-wrap items-center justify-between gap-2">
           <div className="grid gap-1">
-            <CardTitle className="font-semibold">Despesa mensal · últimos 12 meses</CardTitle>
+            <CardTitle className="font-semibold">Despesa Mensal · Últimos 12 Meses</CardTitle>
             <p className="text-sm text-muted-foreground">Base da média. Exclui transferências e transações ignoradas.</p>
           </div>
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">

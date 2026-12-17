@@ -1,16 +1,17 @@
 "use client"
 
-import type { LucideIcon } from "lucide-react"
-import { Search, X } from "lucide-react"
+import { Search, X, type LucideIcon } from "@/components/icons"
 import { useDeferredValue, useMemo, useState } from "react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Tip } from "@/components/ui/tooltip"
 import { ICON_CATALOG, spaced } from "@/lib/icon-catalog"
 import { cn } from "@/lib/utils"
 
 /** Todos os ícones do Lucide, num pedaço de JS separado carregado só quando o seletor abre. */
 export type IconMap = Record<string, LucideIcon>
 let cache: Promise<IconMap> | undefined
-export const loadIcons = () => (cache ??= import("lucide-react").then((m) => m.icons as IconMap))
+export const loadIcons = () =>
+  (cache ??= Promise.all([import("lucide-react"), import("@/components/category-glyphs")]).then(([l, g]) => ({ ...(l.icons as IconMap), ...g.GLYPHS })))
 
 const LIMIT = 120
 
@@ -89,13 +90,12 @@ export function IconPicker({ value, onChange, current, icons, onOpen, color }: P
                 {results.names.map((n) => {
                   const Icon = icons[n]
                   return (
+                    <Tip key={n} label={n}>
                     <button
-                      key={n}
                       type="button"
                       role="option"
                       aria-selected={value === n}
                       aria-label={n}
-                      title={n}
                       onClick={() => {
                         onChange(n)
                         setOpen(false)
@@ -107,6 +107,7 @@ export function IconPicker({ value, onChange, current, icons, onOpen, color }: P
                     >
                       <Icon className="size-[18px]" />
                     </button>
+                    </Tip>
                   )
                 })}
               </div>

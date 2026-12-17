@@ -262,7 +262,7 @@ const saldosContas = defineTool({
     const list = (await listAccounts()).filter((a) => !a.archived)
     const total = list.reduce((t, a) => t + a.balance, 0)
     const card: Card = {
-      title: "Saldos das contas",
+      title: "Saldos das Contas",
       icon: "wallet",
       href: "/contas",
       hrefLabel: "Abrir em Contas",
@@ -330,7 +330,7 @@ const limitesEMetas = defineTool({
         metas: gp.map(({ g, p }) => ({ nome: g.name, alvo: g.targetAmount, atual: g.current, prazo: g.deadline, falta: p.remaining, guardarPorMes: p.monthlyNeeded, situacao: p.state })),
         reserva: { saldo: reserve.balance, despesaMediaMensal: reserve.avgMonthlyExpense },
       },
-      card: { title: "Limites e metas", icon: "target", href: "/limites", hrefLabel: "Abrir em Limites", blocks },
+      card: { title: "Limites e Metas", icon: "target", href: "/limites", hrefLabel: "Abrir em Limites", blocks },
     }
   },
 })
@@ -343,7 +343,7 @@ const resumoInvestimentos = defineTool({
   async run() {
     const p = await portfolioSummary()
     const card: Card = {
-      title: "Carteira de investimentos",
+      title: "Carteira de Investimentos",
       icon: "trend",
       href: "/investimentos",
       hrefLabel: "Abrir em Investimentos",
@@ -389,7 +389,7 @@ const gerarRelatorio = defineTool({
       return {
         model: { relatorio: "patrimonio", serie: series },
         card: {
-          title: "Relatório de patrimônio · 12 meses",
+          title: "Relatório de Patrimônio · 12 Meses",
           icon: "report",
           href: "/",
           hrefLabel: "Abrir no Dashboard",
@@ -584,7 +584,7 @@ const propRegra = defineTool({
     }
     const matchType = ({ contem: "CONTAINS", comeca_com: "STARTS_WITH", igual: "EQUALS", regex: "REGEX" } as const)[i.correspondencia ?? "contem"]
     return propose(ctx, "rule", { matchType, pattern: i.padrao, kind: i.tipo ? (i.tipo === "despesa" ? "EXPENSE" : "INCOME") : null, subcategoryId: sub.id }, {
-      title: "Nova regra de categoria",
+      title: "Nova Regra de Categoria",
       rows: [{ label: matchType === "CONTAINS" ? "Descrição contém" : matchType === "STARTS_WITH" ? "Descrição começa com" : matchType === "EQUALS" ? "Descrição igual a" : "Descrição bate com (regex)", value: i.padrao }, { label: "Categoria", value: sub.label }],
       href: "/regras",
       hrefLabel: "Ver em Regras",

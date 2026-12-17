@@ -1,6 +1,6 @@
 "use client"
 
-import { Check, X } from "lucide-react"
+import { Check, X } from "@/components/icons"
 import { useRef, useState } from "react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { hexToHsv, hsvToHex, normalizeHex, type HSV } from "@/lib/color"

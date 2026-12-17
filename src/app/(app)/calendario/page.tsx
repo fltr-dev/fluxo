@@ -1,5 +1,6 @@
-import { ArrowLeftRight, ChevronLeft, ChevronRight, HandCoins, Wallet, X } from "lucide-react"
+import { ArrowLeftRight, ChevronLeft, ChevronRight, HandCoins, Wallet, X } from "@/components/icons"
 import Link from "next/link"
+import { Tip } from "@/components/ui/tooltip"
 import { AccountAvatar } from "@/components/account-avatar"
 import { Money, PageTitle, hide } from "@/components/bits"
 import { AccountFilter, CategoryFilter } from "@/components/calendar-filters"
@@ -79,13 +80,13 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
     <div className="grid gap-4">
       <PageTitle title="Calendário" description="Quanto entrou e quanto saiu em cada dia. Clique num dia para ver as transações.">
         <div className="flex items-center gap-1" role="group" aria-label="Mês">
-          <Link href={href({ mes: addMonths(ym, -1), dia: undefined })} className={buttonVariants({ variant: "outline", size: "icon" })} aria-label="Mês anterior">
+          <Tip label="Mês anterior"><Link href={href({ mes: addMonths(ym, -1), dia: undefined })} className={buttonVariants({ variant: "outline", size: "icon" })} aria-label="Mês anterior">
             <ChevronLeft />
-          </Link>
+          </Link></Tip>
           <span className="min-w-36 text-center text-sm font-semibold">{cap(MONTH.format(new Date(Date.UTC(y, m - 1, 1))))}</span>
-          <Link href={href({ mes: addMonths(ym, 1), dia: undefined })} className={buttonVariants({ variant: "outline", size: "icon" })} aria-label="Próximo mês">
+          <Tip label="Próximo mês"><Link href={href({ mes: addMonths(ym, 1), dia: undefined })} className={buttonVariants({ variant: "outline", size: "icon" })} aria-label="Próximo mês">
             <ChevronRight />
-          </Link>
+          </Link></Tip>
         </div>
         {ym !== monthOf(now) && (
           <Link href={href({ mes: undefined, dia: undefined })} className={buttonVariants({ variant: "outline" })}>
@@ -221,7 +222,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
 
             {(debtDue.get(day) || day === salaryDay) && (
               <section className="grid gap-1.5">
-                <h3 className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">A pagar e a receber</h3>
+                <h3 className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">A Pagar e a Receber</h3>
                 <ul className="divide-y rounded-xl border border-amber-500/30 bg-amber-500/5">
                   {debtDue.get(day)?.map((x) => (
                     <li key={x.debtId}>

@@ -1,5 +1,6 @@
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronLeft, ChevronRight, Pencil, Search } from "lucide-react"
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronLeft, ChevronRight, Pencil, Search } from "@/components/icons"
 import Link from "next/link"
+import { Tip } from "@/components/ui/tooltip"
 import { notFound } from "next/navigation"
 import { AccountAvatar } from "@/components/account-avatar"
 import { Empty, fieldClass, Money, PageTitle } from "@/components/bits"
@@ -140,7 +141,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader>
-            <CardTitle className="font-semibold">Evolução do saldo</CardTitle>
+            <CardTitle className="font-semibold">Evolução do Saldo</CardTitle>
           </CardHeader>
           <CardContent>
             {series.length >= 2 ? <BalanceArea data={series} color={look.color} /> : <p className="py-10 text-center text-sm text-muted-foreground">O histórico de saldo aparece depois de algumas sincronizações.</p>}
@@ -165,7 +166,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
 
       <section className="grid gap-3" aria-label="Histórico de transações">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold tracking-tight">Histórico de transações</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Histórico de Transações</h2>
           <div className="flex flex-wrap items-center gap-2">
             <form method="get" role="search" className="relative">
               {typeof sp.periodo === "string" && <input type="hidden" name="periodo" value={sp.periodo} />}
@@ -207,12 +208,12 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
           <nav className="flex items-center justify-between gap-3 text-sm" aria-label="Paginação">
             <span className="text-muted-foreground">Página {f.page} de {pages} · {count} transações</span>
             <div className="flex gap-1">
-              <Link aria-disabled={f.page <= 1} href={withParams(sp, { pagina: f.page - 1, editar: undefined })} className={buttonVariants({ variant: "outline", size: "icon", className: f.page <= 1 && "pointer-events-none opacity-50" })} aria-label="Página anterior">
+              <Tip label="Página anterior"><Link aria-disabled={f.page <= 1} href={withParams(sp, { pagina: f.page - 1, editar: undefined })} className={buttonVariants({ variant: "outline", size: "icon", className: f.page <= 1 && "pointer-events-none opacity-50" })} aria-label="Página anterior">
                 <ChevronLeft />
-              </Link>
-              <Link aria-disabled={f.page >= pages} href={withParams(sp, { pagina: f.page + 1, editar: undefined })} className={buttonVariants({ variant: "outline", size: "icon", className: f.page >= pages && "pointer-events-none opacity-50" })} aria-label="Próxima página">
+              </Link></Tip>
+              <Tip label="Próxima página"><Link aria-disabled={f.page >= pages} href={withParams(sp, { pagina: f.page + 1, editar: undefined })} className={buttonVariants({ variant: "outline", size: "icon", className: f.page >= pages && "pointer-events-none opacity-50" })} aria-label="Próxima página">
                 <ChevronRight />
-              </Link>
+              </Link></Tip>
             </div>
           </nav>
         )}

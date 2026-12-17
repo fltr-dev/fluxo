@@ -85,6 +85,13 @@
       "when": 1795528600600,
       "tag": "0011_regra_transferencia",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796126477751,
+      "tag": "0012_icone_da_meta",
+      "breakpoints": true
     }
   ]
 }

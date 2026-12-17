@@ -1,5 +1,6 @@
 import { asc, isNotNull, sql } from "drizzle-orm"
-import { ArrowRight, ChevronRight, Lock, Merge, Pencil, Plus, Tag, Tags, Trash2 } from "lucide-react"
+import { ArrowRight, ChevronRight, Lock, Merge, Pencil, Plus, Tag, Tags, Trash2 } from "@/components/icons"
+import { Tip } from "@/components/ui/tooltip"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { CancelLink, Empty, Field, fieldClass, FormActions, IconCircle, PageTitle, hide } from "@/components/bits"
@@ -152,9 +153,9 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/categ
                     <span className="text-xs text-muted-foreground">{p.subs.length} subcategorias</span>
                   </span>
                   <span className="text-sm font-medium tabular-nums">{hide(monthTotal.get(p.id) ? brl(monthTotal.get(p.id)!) : "—")}</span>
-                  <Link href={`/categorias${withParams(sp, { editar: p.id })}`} className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label={`Editar ${p.name}`}>
+                  <Tip label={`Editar ${p.name}`}><Link href={`/categorias${withParams(sp, { editar: p.id })}`} className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label={`Editar ${p.name}`}>
                     <Pencil />
-                  </Link>
+                  </Link></Tip>
                   </div>
                   </SwipeRow>
                 </summary>
@@ -222,7 +223,7 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/categ
       </div>
 
       {sp.nova && (
-        <RouteDialog closeHref={close} title="Nova categoria" description="Depois você adiciona as subcategorias.">
+        <RouteDialog closeHref={close} title="Nova Categoria" description="Depois você adiciona as subcategorias.">
           <form action={createAndClose} className="grid gap-4">
             <CategoryFields defaultColor="#64748b" defaultIcon={null} currentIcon={<Tag />} fallbackIcon={<Tag />} placeholder="Ex.: Pets" />
             <Field label="Tipo">
@@ -244,7 +245,7 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/categ
       )}
 
       {sp.mesclar && (
-        <RouteDialog closeHref={close} title="Mesclar subcategorias" description="Transações, regras, mapeamentos e limites passam para o destino. A origem é apagada.">
+        <RouteDialog closeHref={close} title="Mesclar Subcategorias" description="Transações, regras, mapeamentos e limites passam para o destino. A origem é apagada.">
           <form action={mergeAndClose} className="grid gap-4">
             <Field label="Mover tudo de">
               <SubcategorySelect name="sourceId" options={options} required placeholder="Escolha a origem…" />
@@ -283,7 +284,7 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/categ
       )}
 
       {editing && (
-        <RouteSheet closeHref={close} title="Editar categoria" description={editing.kind === "INCOME" ? "Receita" : "Despesa"}>
+        <RouteSheet closeHref={close} title="Editar Categoria" description={editing.kind === "INCOME" ? "Receita" : "Despesa"}>
           <div className="grid gap-6">
             <form id="edit-category" action={updateCategory} className="grid gap-4">
               <input type="hidden" name="id" value={editing.id} />
@@ -316,9 +317,9 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/categ
                       </form>
                     )}
                     {s.archived && (
-                      <Link href={retireHref(s.id)("excluir")} className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label={`Excluir ${s.name}`}>
+                      <Tip label={`Excluir ${s.name}`}><Link href={retireHref(s.id)("excluir")} className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label={`Excluir ${s.name}`}>
                         <Trash2 className="text-destructive" />
-                      </Link>
+                      </Link></Tip>
                     )}
                   </li>
                 ))}

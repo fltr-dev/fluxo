@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react"
+import type { LucideIcon } from "@/components/icons"
 import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button"
 import { brl } from "@/lib/format"
@@ -9,12 +9,12 @@ import { cn } from "@/lib/utils"
 export const fieldClass =
   "h-9 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 dark:bg-input/30"
 
-const BAR = { ok: "bg-primary", warn: "bg-amber-500", over: "bg-red-500" }
+const BAR = { ok: "bg-linear-90 from-primary to-(--primary-2)", warn: "bg-warning", over: "bg-expense" }
 
 export function Bar({ value, state, color, className }: { value: number; state?: "ok" | "warn" | "over"; color?: string; className?: string }) {
   return (
-    <div className={cn("h-2 w-full overflow-hidden rounded-full bg-muted", className)} role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}>
-      <div className={cn("h-full rounded-full", !color && BAR[state ?? "ok"])} style={{ width: `${Math.min(100, Math.max(0, value * 100))}%`, background: color }} />
+    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-foreground/8", className)} role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}>
+      <div className={cn("bar-fill h-full rounded-full", !color && BAR[state ?? "ok"])} style={{ width: `${Math.min(100, Math.max(0, value * 100))}%`, background: color }} />
     </div>
   )
 }
@@ -23,7 +23,7 @@ export function PageTitle({ title, description, children }: { title: React.React
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="grid min-w-0 gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.035em] md:text-[30px] md:leading-9">{title}</h1>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -67,7 +67,7 @@ export function hide(text: React.ReactNode): React.ReactNode {
 }
 
 export const Money = ({ value, className, signed }: { value: number; className?: string; signed?: boolean }) => (
-  <span className={cn("whitespace-nowrap tabular-nums", value < 0 && "text-expense", signed && value > 0 && "text-income", className)}>
+  <span className={cn("num whitespace-nowrap", value < 0 && "text-expense", signed && value > 0 && "text-income", className)}>
     {signed && value > 0 && "+"}
     {hide(brl(value))}
   </span>
@@ -81,22 +81,21 @@ export const Field = ({ label, children, className, hint }: { label: string; chi
   </label>
 )
 
-/** Valor com seta e cor: verde quando a variação é boa. */
-export function Delta({ value, upIsGood = true, className }: { value: number | null; upIsGood?: boolean; className?: string }) {
+/** Valor com seta e cor: verde quando a variação é boa. `tag`: em selo (KPIs), como o `.tag` do canvas. */
+export function Delta({ value, upIsGood = true, className, tag }: { value: number | null; upIsGood?: boolean; className?: string; tag?: boolean }) {
   if (value == null) return <span className={cn("text-xs text-muted-foreground", className)}>—</span>
   if (Math.abs(value) < 0.0005) return <span className={cn("text-xs font-medium text-muted-foreground", className)}>= 0%</span>
   const good = value === 0 || value > 0 === upIsGood
   return (
-    <span className={cn("inline-flex items-center gap-0.5 text-xs font-medium tabular-nums", good ? "text-income" : "text-expense", className)}>
+    <span className={cn("num inline-flex items-center gap-0.5 text-xs font-medium", good ? "text-income" : "text-expense", tag && cn("h-[22px] rounded-[7px] px-2 text-[11px]", good ? "bg-income/12" : "bg-expense/12"), className)}>
       {value > 0 ? "↑" : value < 0 ? "↓" : ""} {`${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}
     </span>
   )
 }
 
-/** Ícone em círculo colorido (KPIs, listas). */
-/** Ícone em círculo (categorias, KPIs): cheio com ícone branco no claro, fundo suave com ícone colorido no escuro (`cat-icon`). */
+/** Ícone de categoria (categorias, KPIs): quadrado arredondado de vidro colorido, ícone na cor (`cat-icon`). */
 export const IconCircle = ({ icon: Icon, color, className }: { icon: LucideIcon; color: string; className?: string }) => (
-  <span className={cn("cat-icon grid size-10 shrink-0 place-items-center rounded-full", className)} style={{ "--c": color } as React.CSSProperties}>
+  <span className={cn("cat-icon grid size-10 shrink-0 place-items-center rounded-[13px]", className)} style={{ "--c": color } as React.CSSProperties}>
     <Icon className="size-[18px]" />
   </span>
 )

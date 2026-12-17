@@ -1,6 +1,6 @@
 "use client"
 
-import { BellRing, Smartphone } from "lucide-react"
+import { BellRing, Smartphone } from "@/components/icons"
 import { useEffect, useState, useTransition } from "react"
 import { sendTestPush, updateNotifySettings } from "@/app/(app)/notifications-actions"
 import { FormSelect } from "@/components/form-select"
@@ -100,7 +100,7 @@ export function NotificationSettings({ settings: initial, configured, publicKey,
   return (
     <div className="grid max-w-xl gap-7">
       <div className="mb-[-0.5rem] grid gap-0.5">
-        <h3 className="text-sm font-semibold">Avisos e push</h3>
+        <h3 className="text-sm font-semibold">Avisos e Push</h3>
         <p className="text-sm text-muted-foreground">O sino do topo sempre funciona; o push leva os mesmos avisos para a tela do celular.</p>
       </div>
 
@@ -152,7 +152,7 @@ export function NotificationSettings({ settings: initial, configured, publicKey,
       </section>
 
       <section className="grid gap-2">
-        <h3 className="text-sm font-semibold">Horário do resumo</h3>
+        <h3 className="text-sm font-semibold">Horário do Resumo</h3>
         <div className="flex items-center gap-3">
           <div className="w-32">
             <FormSelect value={String(s.pushHour)} onValueChange={(v) => save({ pushHour: Number(v) })} options={HOURS} aria-label="Horário do push" disabled={demo} />
@@ -162,7 +162,7 @@ export function NotificationSettings({ settings: initial, configured, publicKey,
       </section>
 
       <section className="grid gap-1">
-        <h3 className="mb-1 text-sm font-semibold">Quais avisos</h3>
+        <h3 className="mb-1 text-sm font-semibold">Quais Avisos</h3>
         {TYPES.map((t) => (
           <label key={t.key} className="flex items-center gap-3 rounded-lg px-1 py-2">
             <span className="grid flex-1 gap-0.5">

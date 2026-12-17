@@ -1,5 +1,5 @@
 import { DateInput } from "@/components/date-input"
-import { Pencil, Plus, Target, Trash2 } from "lucide-react"
+import { Pencil, Plus, Target, Trash2 } from "@/components/icons"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Bar, CancelLink, Empty, Field, fieldClass, FormActions, IconCircle, Money, PageTitle, hide } from "@/components/bits"
@@ -14,6 +14,8 @@ import { brl, dateBR, monthLabel, pct } from "@/lib/format"
 import { goalsWithProgress, listAccounts } from "@/lib/queries"
 import { cn } from "@/lib/utils"
 import { addContribution, archiveGoal, deleteContribution, saveGoal } from "./actions"
+import { GoalIcon, goalIcon } from "@/components/category-icon"
+import { GoalIconField } from "./goal-icon-field"
 
 const STATE = {
   done: { label: "Concluída", badge: "bg-muted text-muted-foreground", color: "#71717a" },
@@ -44,9 +46,14 @@ function GoalForm({ goal, accounts, action, footer = true }: { goal?: Goal; acco
   return (
     <form id="goal-form" action={action} className="grid gap-4">
       {goal && <input type="hidden" name="id" value={goal.id} />}
-      <Field label="Nome">
-        <input name="name" required maxLength={200} defaultValue={goal?.name} placeholder="Ex.: Viagem ao Japão" className={fieldClass} />
-      </Field>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
+        <Field label="Nome">
+          <input name="name" required maxLength={200} defaultValue={goal?.name} placeholder="Ex.: Viagem ao Japão" className={fieldClass} />
+        </Field>
+        <Field label="Ícone">
+          <GoalIconField defaultIcon={goal?.icon ?? null} current={<GoalIcon icon={goal?.icon} />} fallback={<GoalIcon />} />
+        </Field>
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Valor alvo (R$)">
           <input type="number" name="targetAmount" required min="0.01" step="0.01" defaultValue={goal?.targetAmount} className={fieldClass} />
@@ -157,7 +164,7 @@ export default async function GoalsPage({ searchParams }: PageProps<"/metas">) {
                 <Card className="h-full ring-inset">
                   <CardHeader className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
-                      <IconCircle icon={Target} color={st.color} />
+                      <IconCircle icon={goalIcon(g.icon)} color={st.color} />
                       <div className="grid min-w-0">
                         <h2 className="truncate font-semibold">{g.name}</h2>
                         <span className="truncate text-xs text-muted-foreground">
@@ -210,13 +217,13 @@ export default async function GoalsPage({ searchParams }: PageProps<"/metas">) {
       )}
 
       {sp.nova && (
-        <RouteDialog closeHref="/metas" title="Nova meta" description="Valor alvo, prazo e como acompanhar o progresso.">
+        <RouteDialog closeHref="/metas" title="Nova Meta" description="Valor alvo, prazo e como acompanhar o progresso.">
           <GoalForm accounts={active} action={saveAndClose} />
         </RouteDialog>
       )}
 
       {contributeTo && (
-        <RouteDialog closeHref="/metas" title="Novo aporte" description={<>{contributeTo.g.name} · <span className="tabular-nums">{hide(brl(contributeTo.g.current))} de {hide(brl(contributeTo.g.targetAmount))}</span></>}>
+        <RouteDialog closeHref="/metas" title="Novo Aporte" description={<>{contributeTo.g.name} · <span className="tabular-nums">{hide(brl(contributeTo.g.current))} de {hide(brl(contributeTo.g.targetAmount))}</span></>}>
           <form action={contributeAndClose} className="grid gap-4">
             <input type="hidden" name="goalId" value={contributeTo.g.id} />
             <div className="grid grid-cols-2 gap-3">
@@ -242,7 +249,7 @@ export default async function GoalsPage({ searchParams }: PageProps<"/metas">) {
       )}
 
       {editing && (
-        <RouteSheet closeHref="/metas" title="Editar meta" description={editing.g.name}>
+        <RouteSheet closeHref="/metas" title="Editar Meta" description={editing.g.name}>
           <div className="grid gap-6">
             <GoalForm goal={editing.g} accounts={active} action={saveAndClose} footer={false} />
             {editing.g.contributions.length > 0 && (

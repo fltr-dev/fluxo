@@ -1,4 +1,4 @@
-import { CalendarClock, ChartColumn, Coins, Percent, Trash2, TrendingUp, Trophy } from "lucide-react"
+import { CalendarClock, ChartColumn, Coins, Percent, Trash2, TrendingUp, Trophy } from "@/components/icons"
 import Link from "next/link"
 import { Empty, hide } from "@/components/bits"
 import { IncomeChart } from "@/components/investment-charts"
@@ -74,11 +74,11 @@ export default async function IncomePage({ searchParams }: PageProps<"/investime
 
           <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <Card className="gap-4 px-5 py-5">
-              <CardHead icon={ChartColumn} title="Proventos por mês" description="Últimos 12 meses, por tipo de pagamento" />
+              <CardHead icon={ChartColumn} title="Proventos por Mês" description="Últimos 12 meses, por tipo de pagamento" />
               <IncomeChart data={inc.byMonth} />
             </Card>
             <Card className="gap-3 px-5 py-5">
-              <CardHead icon={Trophy} title="Por ativo" description="Quem mais pagou em 12 meses" />
+              <CardHead icon={Trophy} title="Por Ativo" description="Quem mais pagou em 12 meses" />
               <div className="grid flex-1 content-start">
                 {inc.byAsset.slice(0, 8).map((a) => (
                   <Link key={a.id} href={`/investimentos/ativos/${a.id}`} className="flex min-h-11 items-center gap-3 border-t py-1.5 first:border-0 hover:bg-muted/40">

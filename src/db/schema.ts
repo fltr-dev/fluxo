@@ -250,6 +250,8 @@ export const goals = pgTable("goals", {
   deadline: date({ mode: "string" }).notNull(),
   initialAmount: money("initial_amount").notNull().default(0),
   tracking: goalTracking().notNull(),
+  // Nome do ícone do Lucide (como nas categorias); null = alvo
+  icon: text(),
   archived: boolean().notNull().default(false),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 })

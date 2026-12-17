@@ -1,4 +1,4 @@
-import { Download, Plus, Search, TrendingUp } from "lucide-react"
+import { Download, Plus, Search, TrendingUp } from "@/components/icons"
 import Link from "next/link"
 import { Empty, hide } from "@/components/bits"
 import { buttonVariants } from "@/components/ui/button"

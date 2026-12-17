@@ -1,5 +1,5 @@
 import { DateInput } from "@/components/date-input"
-import { ArrowLeftRight, ChevronLeft, ChartLine, Coins, Pencil, Plus, Scale, Trash2 } from "lucide-react"
+import { ArrowLeftRight, ChevronLeft, ChartLine, Coins, Pencil, Plus, Scale, Trash2 } from "@/components/icons"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { CancelLink, Field, fieldClass, FormActions, hide } from "@/components/bits"
@@ -199,7 +199,7 @@ export default async function AssetPage({ params, searchParams }: PageProps<"/in
       </div>
 
       {sp.editar && (
-        <RouteDialog closeHref={path} title="Editar ativo" description={h.manual ? "Dados do ativo lançado à mão." : "Ativo da Pluggy: dá para mudar o nome e a categoria; o resto vem da corretora."}>
+        <RouteDialog closeHref={path} title="Editar Ativo" description={h.manual ? "Dados do ativo lançado à mão." : "Ativo da Pluggy: dá para mudar o nome e a categoria; o resto vem da corretora."}>
           <form action={updateInvestment} className="grid gap-4">
             <input type="hidden" name="id" value={h.id} />
             <input type="hidden" name="back" value={path} />

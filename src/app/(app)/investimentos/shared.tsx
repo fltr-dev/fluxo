@@ -1,4 +1,4 @@
-import { ChartPie, Plus, RefreshCw } from "lucide-react"
+import { ChartPie, Plus, RefreshCw } from "@/components/icons"
 import Link from "next/link"
 import { PageTitle } from "@/components/bits"
 import { RouteDialog } from "@/components/route-overlay"
@@ -46,9 +46,9 @@ export async function InvestHeader({ active, path, children }: { active: (typeof
         </Link>
       </PageTitle>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav className="inline-flex rounded-lg bg-muted p-[3px]" aria-label="Seções de investimentos">
+        <nav className="seg" aria-label="Seções de investimentos">
           {TABS.map((t) => (
-            <Link key={t.href} href={t.href} aria-current={t.href === active ? "page" : undefined} className={cn("inline-flex h-8 items-center rounded-md px-3.5 text-sm font-semibold text-muted-foreground hover:text-foreground", t.href === active && "bg-card text-foreground shadow-sm ring-1 ring-border")}>
+            <Link key={t.href} href={t.href} aria-current={t.href === active ? "page" : undefined}>
               {t.label}
             </Link>
           ))}
@@ -67,7 +67,7 @@ export async function InvestDialogs({ sp, path }: { sp: SearchParams; path: stri
   const now = today()
   if (sp.novo) {
     return (
-      <RouteDialog closeHref={path} title="Novo ativo" description="Para o que não vem pela Pluggy: cripto, corretora sem Open Finance, título comprado em outro lugar.">
+      <RouteDialog closeHref={path} title="Novo Ativo" description="Para o que não vem pela Pluggy: cripto, corretora sem Open Finance, título comprado em outro lugar.">
         <NewInvestmentForm action={createInvestment} back={path} today={now} />
       </RouteDialog>
     )
@@ -77,7 +77,7 @@ export async function InvestDialogs({ sp, path }: { sp: SearchParams; path: stri
     const assets = list.map((h) => ({ id: h.id, label: h.code && h.code !== h.name ? `${h.code} · ${h.name}` : h.name, assetClass: h.assetClass, manual: h.manual, quantity: h.quantity }))
     const id = Number(sp.lancar)
     return (
-      <RouteDialog closeHref={path} title="Novo lançamento" description={<>Compra, venda ou provento de um ativo da carteira. Ativo novo? <Link href={`${path}?novo=1`} scroll={false} className="font-medium text-primary underline-offset-4 hover:underline">Cadastre aqui</Link>.</>}>
+      <RouteDialog closeHref={path} title="Novo Lançamento" description={<>Compra, venda ou provento de um ativo da carteira. Ativo novo? <Link href={`${path}?novo=1`} scroll={false} className="font-medium text-primary underline-offset-4 hover:underline">Cadastre aqui</Link>.</>}>
         {assets.length ? (
           <TradeForm action={addTrade} back={path} today={now} assets={assets} defaultId={assets.some((a) => a.id === id) ? id : undefined} />
         ) : (
@@ -99,13 +99,15 @@ export async function InvestDialogs({ sp, path }: { sp: SearchParams; path: stri
 }
 
 /** Quadradinho com as iniciais do ativo na cor da categoria. */
-export function AssetBadge({ code, name, assetClass, size = 36 }: { code: string | null; name: string; assetClass: AssetClass; size?: number }) {
+export function AssetBadge({ code, name, assetClass, size = 34 }: { code: string | null; name: string; assetClass: AssetClass; size?: number }) {
   // ticker: as duas primeiras letras; título sem ticker: a primeira palavra que diz o que é ("Tesouro Selic" → SE, "CDB C6" → C6)
   const word = name.split(/\s+/).find((w, i) => i > 0 && /[A-Za-zÀ-ú]/.test(w) && !/^(TESOURO|CDB|LCI|LCA|CRI|CRA|DE|DO|DA)$/i.test(w)) ?? name
   const label = (code ?? word).normalize("NFD").replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "?"
   return (
-    <span className="grid shrink-0 place-items-center rounded-[10px] font-extrabold tracking-tight text-white" style={{ width: size, height: size, fontSize: size * 0.3, background: CLASS_INFO[assetClass].color }} aria-hidden>
+    <span className="relative grid shrink-0 place-items-center rounded-[10px] bg-(--glass-2) font-bold tracking-tight shadow-[inset_0_0_0_1px_var(--glass-b)]" style={{ width: size, height: size, fontSize: size * 0.29 }} aria-hidden>
       {label}
+      {/* canto com a cor da classe, como no canvas */}
+      <i className="absolute -right-0.5 -bottom-0.5 size-[9px] rounded-[3px] border-2 border-background" style={{ background: CLASS_INFO[assetClass].color }} />
     </span>
   )
 }
@@ -118,13 +120,13 @@ export const ClassDot = ({ assetClass, className }: { assetClass: AssetClass; cl
 export function CardHead({ icon: Icon, title, description, children }: { icon: React.ComponentType<{ className?: string }>; title: string; description?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-foreground/80">
-          <Icon className="size-4" />
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="cat-icon grid size-9 shrink-0 place-items-center rounded-[11px] [--c:var(--primary)]">
+          <Icon className="size-[18px]" />
         </span>
         <div className="grid min-w-0">
           <h2 className="text-base leading-6 font-semibold">{title}</h2>
-          {description && <p className="text-[13px] leading-[18px] text-muted-foreground">{description}</p>}
+          {description && <p className="mt-0.5 text-[13px] leading-[18px] text-muted-foreground">{description}</p>}
         </div>
       </div>
       {children}

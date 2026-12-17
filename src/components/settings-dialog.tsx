@@ -1,6 +1,7 @@
 "use client"
 
-import { Bell, Cloud, Info, KeyRound, Monitor, Moon, Palette, Sun, type LucideIcon } from "lucide-react"
+import { Tip } from "@/components/ui/tooltip"
+import { Bell, Cloud, Info, KeyRound, Monitor, Moon, Palette, Sun, type LucideIcon } from "@/components/icons"
 import { createContext, useActionState, useContext, useMemo, useState } from "react"
 import { updateCredentials } from "@/app/(app)/settings-actions"
 import { DevBadge, FormActions } from "@/components/bits"
@@ -126,13 +127,12 @@ function Appearance({ theme: initialTheme, primary: initialPrimary }: { theme: T
             const Icon = THEME_ICON[id]
             const on = theme === id
             return (
+              <Tip key={id} label={label}>
               <button
-                key={id}
                 type="button"
                 role="radio"
                 aria-checked={on}
                 aria-label={label}
-                title={label}
                 onClick={() => {
                   setTheme(id)
                   applyTheme(id)
@@ -144,24 +144,24 @@ function Appearance({ theme: initialTheme, primary: initialPrimary }: { theme: T
               >
                 <Icon className="size-[18px]" />
               </button>
+              </Tip>
             )
           })}
         </div>
       </section>
 
       <section>
-        <Heading title="Cor de destaque" value={primaryLabel} />
+        <Heading title="Cor de Destaque" value={primaryLabel} />
         <div role="radiogroup" aria-label="Cor de destaque" className="flex flex-wrap gap-1">
           {PRIMARIES.map((p) => {
             const on = primary === p.id
             return (
+              <Tip key={p.id} label={p.label}>
               <button
-                key={p.id}
                 type="button"
                 role="radio"
                 aria-checked={on}
                 aria-label={p.label}
-                title={p.label}
                 onClick={() => {
                   setPrimary(p.id)
                   applyPrimary(p.id)
@@ -172,13 +172,14 @@ function Appearance({ theme: initialTheme, primary: initialPrimary }: { theme: T
                   {on && <span className="size-1.5 rounded-full" style={{ background: p.vivid }} />}
                 </span>
               </button>
+              </Tip>
             )
           })}
         </div>
       </section>
 
       <section>
-        <Heading title="Modo privado" value="Como os valores ficam escondidos ao tocar no olho" />
+        <Heading title="Modo Privado" value="Como os valores ficam escondidos ao tocar no olho" />
         <div role="radiogroup" aria-label="Modo privado" className="flex flex-wrap gap-2">
           {[
             { id: false, label: "Desfocar" },

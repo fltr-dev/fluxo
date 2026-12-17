@@ -14,25 +14,30 @@ const initials = (name: string) => {
   return ((parts[0]?.[0] ?? "?") + (parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "")).toUpperCase()
 }
 
-export function DebtAvatar({ creditor, size = 40, className }: { creditor: string; size?: number; className?: string }) {
+export function DebtAvatar({ creditor, size = 42, className }: { creditor: string; size?: number; className?: string }) {
   return (
-    <span className={cn("grid shrink-0 place-items-center rounded-[11px] font-extrabold text-white", className)} style={{ width: size, height: size, background: debtColor(creditor), fontSize: size * 0.35 }} aria-hidden>
+    <span className={cn("grid shrink-0 place-items-center rounded-full bg-(--glass-2) font-semibold shadow-[inset_0_0_0_1px_var(--glass-b)]", className)} style={{ width: size, height: size, fontSize: size * 0.33, color: debtColor(creditor) }} aria-hidden>
       {initials(creditor)}
     </span>
   )
 }
 
 export const STATUS: Record<Status, { label: string; cls: string }> = {
-  paid: { label: "Quitada", cls: "bg-muted text-muted-foreground" },
-  overdue: { label: "Em atraso", cls: "bg-expense/10 text-expense" },
-  soon: { label: "Vence em breve", cls: "bg-amber-500/10 text-warning" },
-  open: { label: "Em dia", cls: "bg-income/10 text-income" },
-  undated: { label: "Sem data", cls: "bg-muted text-muted-foreground" },
+  paid: { label: "Quitada", cls: "bg-(--glass-2) text-muted-foreground" },
+  overdue: { label: "Em atraso", cls: "bg-expense/12 text-expense" },
+  soon: { label: "Vence em breve", cls: "bg-warning/12 text-warning" },
+  open: { label: "Em dia", cls: "bg-income/12 text-income" },
+  undated: { label: "Sem data", cls: "bg-(--glass-2) text-muted-foreground" },
 }
 
 export function StatusBadge({ status, className }: { status: Status; className?: string }) {
   const s = STATUS[status]
-  return <span className={cn("inline-flex h-5 items-center rounded-md px-2 text-xs font-medium whitespace-nowrap", s.cls, className)}>{s.label}</span>
+  return (
+    <span className={cn("inline-flex h-[22px] items-center gap-1.5 rounded-full px-[9px] text-[11px] font-medium whitespace-nowrap", s.cls, className)}>
+      <i className="size-1.5 rounded-full bg-current" aria-hidden />
+      {s.label}
+    </span>
+  )
 }
 
 export const RELATIONS = ["Amigo", "Família", "Profissional", "Empresa", "Outro"]

@@ -1,6 +1,6 @@
 "use client"
 
-import { Download, Menu } from "lucide-react"
+import { Download, Menu } from "@/components/icons"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"

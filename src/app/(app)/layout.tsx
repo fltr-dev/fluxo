@@ -1,4 +1,4 @@
-import { Plus, TriangleAlert } from "lucide-react"
+import { Plus, TriangleAlert } from "@/components/icons"
 import { cookies } from "next/headers"
 import Link from "next/link"
 import { redirect } from "next/navigation"
@@ -7,7 +7,7 @@ import { LogoLoader } from "@/components/logo"
 import { NotificationBell, type BellItem } from "@/components/notification-bell"
 import { PageTransition } from "@/components/page-transition"
 import { PullToRefresh } from "@/components/pull-to-refresh"
-import { Breadcrumb, MobileNav, PrivacyToggle, SyncButton } from "@/components/shell-client"
+import { Breadcrumb, MobileNav, PrivacyToggle, SyncButton, TopBar } from "@/components/shell-client"
 import { CofyProvider } from "@/components/cofy/store"
 import { SettingsProvider } from "@/components/settings-dialog"
 import { Sidebar } from "@/components/sidebar"
@@ -78,7 +78,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background/90 px-4 backdrop-blur md:px-6">
+          <TopBar className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2.5 border-b bg-background/78 px-4 backdrop-blur-[18px] backdrop-saturate-150 md:h-[60px] md:px-8">
             <div className="min-w-0 flex-1">
               <Breadcrumb accounts={activeAccounts.map((a) => ({ id: a.id, name: a.name }))} />
             </div>
@@ -89,7 +89,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               </Link>
             ) : (
               <span className="hidden items-center gap-1.5 text-xs text-muted-foreground lg:flex" title={run?.finishedAt?.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}>
-                <span className="size-1.5 rounded-full bg-income" />
+                <span className="live-dot size-[7px] rounded-full bg-income" />
                 {run?.finishedAt ? `Sincronizado ${ago(run.finishedAt)}` : "Nunca sincronizado"}
               </span>
             )}
@@ -101,7 +101,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                 <form action={syncNow} className="md:hidden">
                   <SyncButton compact />
                 </form>
-                <Link href="/transacoes?nova=1" className={buttonVariants({ size: "sm", className: "max-md:hidden" })} aria-label="Nova transação">
+                <Link href="/transacoes?nova=1" className={buttonVariants({ className: "h-9 rounded-xl px-3.5 max-md:hidden" })} aria-label="Nova transação">
                   <Plus />
                   <span className="hidden lg:inline">Transação</span>
                 </Link>
@@ -109,9 +109,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             )}
             <PrivacyToggle />
             <NotificationBell items={bellItems} unread={bell.unread} />
-          </header>
+          </TopBar>
           {demo && <div className="border-b bg-amber-500/10 px-4 py-1.5 text-center text-xs font-medium text-amber-700 md:px-6 dark:text-amber-300">Demonstração · dados fictícios · somente leitura</div>}
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-4 pb-24 md:px-6 md:pt-6 md:pb-12">
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-4 pb-32 md:px-8 md:pt-7 md:pb-12">
             <PageTransition>{children}</PageTransition>
           </main>
           {/* Gravação demorada (html[data-busy] por mais de 600ms): logo animado no centro da tela apagada */}

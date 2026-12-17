@@ -1,4 +1,4 @@
-import { ChartColumn, ChevronRight, Download, Landmark, Tags, TrendingUp } from "lucide-react"
+import { ChartColumn, ChevronRight, Download, Landmark, Tags, TrendingUp } from "@/components/icons"
 import Link from "next/link"
 import { Bar, Delta, Empty, Money, PageTitle, hide } from "@/components/bits"
 import { CompareBars, IncomeExpenseChart, NetWorthChart, StackedCategoryChart } from "@/components/charts"
@@ -111,7 +111,7 @@ async function Comparisons({ sp }: { sp: SearchParams }) {
 
       <Card>
         <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="font-semibold">Despesas por categoria</CardTitle>
+          <CardTitle className="font-semibold">Despesas por Categoria</CardTitle>
           <div className="flex gap-4 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-foreground" />Período (cor da categoria)</span>
             <span className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-border" />{refLabel}</span>
@@ -200,7 +200,7 @@ async function Evolution({ sp }: { sp: SearchParams }) {
       </Card>
       <Card className="lg:col-span-2">
         <CardHeader>
-          <CardTitle className="font-semibold">Receitas x despesas</CardTitle>
+          <CardTitle className="font-semibold">Receitas x Despesas</CardTitle>
         </CardHeader>
         <CardContent>
           <IncomeExpenseChart height={260} data={months.map((m) => ({ month: m, income: monthly.get(m)?.income ?? 0, expense: monthly.get(m)?.expense ?? 0 }))} />
@@ -275,7 +275,7 @@ async function NetWorthTab({ sp }: { sp: SearchParams }) {
       <Card>
         <CardHeader className="flex flex-wrap items-start justify-between gap-3">
           <div className="grid gap-1">
-            <CardTitle className="font-semibold">Patrimônio líquido</CardTitle>
+            <CardTitle className="font-semibold">Patrimônio Líquido</CardTitle>
             <span className="text-xs text-muted-foreground">Contas + investimentos − fatura aberta dos cartões · últimos 12 meses</span>
           </div>
           <div className="grid justify-items-end">
