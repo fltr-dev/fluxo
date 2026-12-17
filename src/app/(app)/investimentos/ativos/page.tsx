@@ -1,18 +1,21 @@
 import { Download, Plus, Search, TrendingUp } from "@/components/icons"
 import Link from "next/link"
-import { Empty, hide } from "@/components/bits"
+import { Bar, Empty, fieldClass, hide } from "@/components/bits"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { ASSET_CLASSES, CLASS_INFO, CLASS_ORDER, isVariable, type AssetClass } from "@/lib/domain/investments"
 import { brl, dateBR, signedPct } from "@/lib/format"
 import { activeHoldings, type Holding } from "@/lib/investments"
 import { cn } from "@/lib/utils"
-import { AssetBadge, InvestDialogs, InvestHeader } from "../shared"
+import { AssetBadge, ClassDot, InvestDialogs, InvestHeader } from "../shared"
 
 const qtyFmt = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: n < 1 ? 8 : 4 })
 const pct1 = (n: number) => `${(n * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
 // preço com mais casas quando é pequeno (cripto fracionado, ações de centavos)
 const price = (n: number | null) => (n == null ? "—" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: n < 1 ? 6 : 2 }))
+
+// rótulo mono em maiúsculas do Grafite (overline): composição e cabeçalho das colunas
+const OVERLINE = "font-mono text-[10.5px] leading-[14px] font-medium tracking-[0.09em] text-muted-foreground uppercase"
 
 const COLS = "grid grid-cols-[minmax(220px,2.2fr)_repeat(4,minmax(96px,1fr))_minmax(116px,1.1fr)_minmax(124px,1.2fr)_76px] items-center gap-3 px-5"
 
@@ -52,36 +55,41 @@ export default async function AssetsPage({ searchParams }: PageProps<"/investime
         </Empty>
       ) : (
         <>
-          <Card className="gap-3 px-5 py-4">
-            <div className="flex flex-wrap justify-between gap-2">
-              <span className="text-[11px] font-bold tracking-[0.08em] text-muted-foreground uppercase">Composição da carteira</span>
-              <span className="text-xs text-muted-foreground">Renda fixa {pct1(fixedShare)} · Renda variável e outros {pct1(1 - fixedShare)}</span>
+          <section aria-label="Composição da carteira" className="glass grid gap-3.5 rounded-[22px] px-5 py-[18px]">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className={OVERLINE}>Composição da carteira</span>
+              <span className="text-xs text-muted-foreground">Renda fixa <span className="num text-foreground">{pct1(fixedShare)}</span> · Renda variável e outros <span className="num text-foreground">{pct1(1 - fixedShare)}</span></span>
             </div>
-            <div className="flex h-3 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={byClass.map((x) => `${CLASS_INFO[x.c].label} ${pct1(x.value / total)}`).join(", ")}>
-              {byClass.map((x) => <span key={x.c} style={{ width: `${(x.value / total) * 100}%`, background: CLASS_INFO[x.c].color }} />)}
+            {/* uma barra por classe, separadas por 3px, cada uma com o próprio arredondado */}
+            <div className="flex h-2.5 gap-[3px]" role="img" aria-label={byClass.map((x) => `${CLASS_INFO[x.c].label} ${pct1(x.value / total)}`).join(", ")}>
+              {byClass.map((x) => <span key={x.c} className="bar-fill min-w-1 rounded-full" style={{ width: `${(x.value / total) * 100}%`, background: CLASS_INFO[x.c].color }} />)}
             </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-muted-foreground">
+            <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
               {byClass.map((x) => (
-                <span key={x.c} className="flex items-center gap-1.5"><span className="size-2 rounded-[2px]" style={{ background: CLASS_INFO[x.c].color }} />{CLASS_INFO[x.c].label} <span className="text-foreground tabular-nums">{pct1(x.value / total)}</span></span>
+                <span key={x.c} className="flex items-center gap-1.5"><ClassDot assetClass={x.c} className="size-2 rounded-[2px]" />{CLASS_INFO[x.c].label} <span className="num font-medium text-foreground">{pct1(x.value / total)}</span></span>
               ))}
             </div>
-          </Card>
+          </section>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <form action={path} className="flex h-9 min-w-52 flex-1 items-center gap-2 rounded-lg border bg-card px-3 text-muted-foreground sm:max-w-72">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {/* a mesma busca de vidro de Transações */}
+            <form action={path} role="search" className="relative min-w-52 flex-1 max-sm:basis-full sm:max-w-72">
               {cat && <input type="hidden" name="categoria" value={cat} />}
-              <Search className="size-4 shrink-0" />
-              <input type="search" name="q" defaultValue={q} placeholder="Buscar ticker, nome ou corretora" aria-label="Buscar ativo" className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <input type="search" name="q" defaultValue={q} placeholder="Buscar ticker, nome ou corretora" aria-label="Buscar ativo" className={cn(fieldClass, "h-10 rounded-xl border-(--glass-b) bg-(--glass) pl-9 shadow-none dark:bg-(--glass)")} />
             </form>
-            <Link href={href({ categoria: undefined })} scroll={false} className={chip(!cat)}>
-              Todas <span className="opacity-60 tabular-nums">{all.length}</span>
+            {/* no celular os chips rolam de lado numa linha (como as visões de Transações); do sm em diante fluem com a busca */}
+            <div className="-mx-4 flex min-w-0 basis-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 sm:contents">
+            <Link href={href({ categoria: undefined })} scroll={false} aria-current={!cat ? "true" : undefined} className={chip(!cat)}>
+              Todas <span className="num text-[11px] opacity-80">{all.length}</span>
             </Link>
             {byClass.map((x) => (
               <Link key={x.c} href={href({ categoria: cat === x.c ? undefined : x.c })} scroll={false} aria-current={cat === x.c ? "true" : undefined} className={chip(cat === x.c)}>
-                <span className="size-2 rounded-[2px]" style={{ background: CLASS_INFO[x.c].color }} />
-                {CLASS_INFO[x.c].label} <span className="opacity-60 tabular-nums">{x.count}</span>
+                <ClassDot assetClass={x.c} className="size-2 rounded-[2px]" />
+                {CLASS_INFO[x.c].label} <span className="num text-[11px] opacity-80">{x.count}</span>
               </Link>
             ))}
+            </div>
           </div>
 
           <Card className="gap-0 py-0">
@@ -96,16 +104,16 @@ export default async function AssetsPage({ searchParams }: PageProps<"/investime
                     <div key={c} role="rowgroup" className="border-t first:border-0">
                       <div role="row" className={cn(COLS, "min-h-13 py-2")}>
                         <span className="flex items-center gap-2.5">
-                          <span className="size-3 rounded-[3px]" style={{ background: CLASS_INFO[c].color }} />
-                          <b className="text-[15px]">{CLASS_INFO[c].label}</b>
-                          <span className="rounded-md bg-muted px-1.5 text-xs font-semibold text-muted-foreground tabular-nums">{rows.length}</span>
+                          <ClassDot assetClass={c} className="size-3" />
+                          <b className="text-[15px] font-semibold">{CLASS_INFO[c].label}</b>
+                          <span className="tag">{rows.length}</span>
                         </span>
                         <span /><span /><span /><span />
-                        <b className="text-right tabular-nums">{hide(brl(gTotal))}</b>
+                        <b className="num text-right font-semibold">{hide(brl(gTotal))}</b>
                         <Result value={gTotal - gInvested} pct={gInvested ? gTotal / gInvested - 1 : null} />
-                        <b className="text-right tabular-nums">{pct1(total ? gTotal / total : 0)}</b>
+                        <b className="num text-right font-semibold">{pct1(total ? gTotal / total : 0)}</b>
                       </div>
-                      <div role="row" className={cn(COLS, "h-9 border-y bg-muted/40 text-[11px] font-bold tracking-[0.08em] text-muted-foreground uppercase [&>*:not(:first-child)]:text-right")}>
+                      <div role="row" className={cn(COLS, OVERLINE, "h-9 border-y bg-foreground/[0.03] [&>*:not(:first-child)]:text-right")}>
                         <span>Ativo</span>
                         {variable ? (
                           <><span>Quantidade</span><span>Preço médio</span><span>Cotação</span><span>Aplicado</span></>
@@ -121,16 +129,16 @@ export default async function AssetsPage({ searchParams }: PageProps<"/investime
                   )
                 })}
                 {groups.length > 0 && (
-                  <div role="row" className={cn(COLS, "min-h-14 border-t bg-muted/40")}>
-                    <b>{cat || q ? "Total filtrado" : "Total da carteira"}</b>
+                  <div role="row" className={cn(COLS, "min-h-14 border-t bg-foreground/[0.03]")}>
+                    <b className="font-semibold">{cat || q ? "Total filtrado" : "Total da carteira"}</b>
                     <span /><span /><span /><span />
-                    <b className="text-right tabular-nums">{hide(brl(list.reduce((s, h) => s + h.value, 0)))}</b>
+                    <b className="num text-right font-semibold">{hide(brl(list.reduce((s, h) => s + h.value, 0)))}</b>
                     {(() => {
                       const t = list.reduce((s, h) => s + h.value, 0)
                       const i = list.reduce((s, h) => s + (h.invested ?? h.value), 0)
                       return <Result value={t - i} pct={i ? t / i - 1 : null} />
                     })()}
-                    <b className="text-right tabular-nums">{pct1(total ? list.reduce((s, h) => s + h.value, 0) / total : 0)}</b>
+                    <b className="num text-right font-semibold">{pct1(total ? list.reduce((s, h) => s + h.value, 0) / total : 0)}</b>
                   </div>
                 )}
               </div>
@@ -147,13 +155,17 @@ export default async function AssetsPage({ searchParams }: PageProps<"/investime
   )
 }
 
+// chip de vidro das visões de Transações: o ativo ganha o tom da cor de destaque
 const chip = (on: boolean) =>
-  cn("inline-flex h-8 items-center gap-1.5 rounded-full border bg-card px-3 text-[13px] font-semibold whitespace-nowrap text-foreground/80 hover:bg-muted", on && "border-foreground bg-foreground text-background hover:bg-foreground")
+  cn(
+    "inline-flex h-[34px] shrink-0 items-center gap-[7px] rounded-full border border-(--glass-b) bg-(--glass) px-3.5 text-[13px] font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 hover:text-foreground",
+    on && "border-primary/40 bg-primary/12 text-foreground",
+  )
 
 function Result({ value, pct }: { value: number; pct: number | null }) {
   return (
-    <span className="grid justify-items-end leading-[18px] whitespace-nowrap tabular-nums">
-      <b className={value >= 0 ? "text-income" : "text-expense"}>{pct != null ? signedPct(pct) : "—"}</b>
+    <span className="num grid justify-items-end leading-[18px] whitespace-nowrap">
+      <b className={cn("font-semibold", value >= 0 ? "text-income" : "text-expense")}>{pct != null ? signedPct(pct) : "—"}</b>
       <span className="text-xs text-muted-foreground">{hide(value >= 0 ? "+" : "−")}{hide(brl(Math.abs(value)))}</span>
     </span>
   )
@@ -162,37 +174,38 @@ function Result({ value, pct }: { value: number; pct: number | null }) {
 function AssetRow({ h, total, variable }: { h: Holding; total: number; variable: boolean }) {
   const weight = total ? h.value / total : 0
   return (
-    <Link role="row" href={`/investimentos/ativos/${h.id}`} className={cn(COLS, "min-h-15 border-t border-border/60 py-2 text-sm hover:bg-muted/40 [&>*:not(:first-child)]:text-right")}>
+    <Link role="row" href={`/investimentos/ativos/${h.id}`} className={cn(COLS, "min-h-15 border-t border-border/60 py-2 text-sm transition-colors hover:bg-foreground/[0.03] [&>*:not(:first-child)]:text-right")}>
       <span className="flex min-w-0 items-center gap-3">
         <AssetBadge code={h.code} name={h.name} assetClass={h.assetClass} />
         <span className="grid min-w-0">
           <span className="flex min-w-0 items-center gap-1.5">
-            <b className="truncate" title={h.code ?? h.name}>{h.code ?? h.name}</b>
-            {h.manual && <span className="shrink-0 rounded-md bg-amber-500/10 px-1.5 text-[11px] font-semibold text-warning">Manual</span>}
+            <b className="truncate font-semibold" title={h.code ?? h.name}>{h.code ?? h.name}</b>
+            {h.manual && <span className="tag shrink-0 border-warning/30 bg-warning/10 text-warning">Manual</span>}
           </span>
           <span className="truncate text-xs text-muted-foreground" title={h.code ? h.name : (h.broker ?? undefined)}>{h.code ? h.name : (h.broker ?? "")}</span>
         </span>
       </span>
       {variable ? (
         <>
-          <span className="tabular-nums">{h.quantity != null ? qtyFmt(h.quantity) : "—"}</span>
-          <span className="tabular-nums">{hide(price(h.avgPrice))}</span>
-          <span className="tabular-nums">{hide(price(h.unitPrice))}</span>
-          <span className="tabular-nums">{hide(h.invested != null ? brl(h.invested) : "—")}</span>
+          <span className="num">{h.quantity != null ? qtyFmt(h.quantity) : "—"}</span>
+          <span className="num">{hide(price(h.avgPrice))}</span>
+          <span className="num">{hide(price(h.unitPrice))}</span>
+          <span className="num">{hide(h.invested != null ? brl(h.invested) : "—")}</span>
         </>
       ) : (
         <>
           <span className="truncate" title={h.rateLabel ?? undefined}>{h.rateLabel ?? "—"}</span>
-          <span className="tabular-nums">{h.dueDate ? dateBR(h.dueDate) : "—"}</span>
+          <span className="num">{h.dueDate ? dateBR(h.dueDate) : "—"}</span>
           <span className="truncate" title={h.broker ?? undefined}>{h.broker ?? "—"}</span>
-          <span className="tabular-nums">{hide(h.invested != null ? brl(h.invested) : "—")}</span>
+          <span className="num">{hide(h.invested != null ? brl(h.invested) : "—")}</span>
         </>
       )}
-      <b className="whitespace-nowrap tabular-nums">{hide(brl(h.value))}</b>
+      <b className="num font-semibold whitespace-nowrap">{hide(brl(h.value))}</b>
       {h.profit != null ? <Result value={h.profit} pct={h.profitPct} /> : <span className="text-muted-foreground">—</span>}
       <span className="grid gap-1">
-        <span className="font-semibold tabular-nums">{pct1(weight)}</span>
-        <span className="relative h-1.5 rounded-full bg-muted"><span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, weight * 400)}%`, background: CLASS_INFO[h.assetClass].color }} /></span>
+        <span className="num font-semibold">{pct1(weight)}</span>
+        {/* a barra enche em 25% da carteira (abaixo disso as diferenças ainda aparecem); decorativa: o % ao lado já diz o peso */}
+        <span aria-hidden><Bar value={Math.min(1, weight * 4)} color={CLASS_INFO[h.assetClass].color} /></span>
       </span>
     </Link>
   )
