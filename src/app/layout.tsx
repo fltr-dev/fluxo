@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from "next"
-import { Geist, Geist_Mono } from "next/font/google"
+import { Funnel_Display, Geist, Geist_Mono } from "next/font/google"
 import { cookies } from "next/headers"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { primaryCss, primaryFromCookie, themeFromCookie } from "@/lib/theme"
 import "./globals.css"
 
-// Geist na interface; Geist Mono nos números, valores e rótulos (utilitário `num`) — DESIGN.md
+// Geist na interface; Funnel Display nos títulos (--font-heading); Geist Mono nos números, valores e rótulos (utilitário `num`) — DESIGN.md
 const geist = Geist({ variable: "--font-sans", subsets: ["latin"] })
+const funnel = Funnel_Display({ variable: "--font-display", subsets: ["latin"] })
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] })
 
 export const metadata: Metadata = {
@@ -46,7 +47,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // "sidebar=collapsed": sidebar recolhida; o atributo dá a largura (--sidebar-w) a toda a página
   const sidebar = jar.get("sidebar")?.value === "collapsed" ? "collapsed" : "expanded"
   return (
-    <html lang="pt-BR" data-sidebar={sidebar} className={`${geist.variable} ${geistMono.variable} h-full antialiased ${theme === "system" ? "" : theme} ${privacy ? "privacy" : ""} ${dots ? "privacy-dots" : ""}`}>
+    <html lang="pt-BR" data-sidebar={sidebar} className={`${geist.variable} ${funnel.variable} ${geistMono.variable} h-full antialiased ${theme === "system" ? "" : theme} ${privacy ? "privacy" : ""} ${dots ? "privacy-dots" : ""}`}>
       <head>
         <style id="app-primary" dangerouslySetInnerHTML={{ __html: primary }} />
       </head>

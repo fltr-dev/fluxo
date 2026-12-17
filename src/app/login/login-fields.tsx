@@ -1,7 +1,7 @@
 "use client"
 
 import { Tip } from "@/components/ui/tooltip"
-import { ArrowBigUpDash, Eye, EyeOff, LoaderCircle } from "@/components/icons"
+import { ArrowBigUpDash, ArrowRight, Eye, EyeOff, LoaderCircle } from "@/components/icons"
 import { useState, type KeyboardEvent } from "react"
 import { useFormStatus } from "react-dom"
 import { Button } from "@/components/ui/button"
@@ -72,14 +72,20 @@ export function LoginFields({ invalid }: { invalid?: boolean }) {
       </div>
 
       {/* focusableWhenDisabled: o foco não cai no <body> enquanto entra; sem opacidade, porque esperar não é "indisponível" */}
-      <Button type="submit" disabled={pending} focusableWhenDisabled className="mt-2 h-11 w-full text-sm font-semibold">
+      <Button type="submit" disabled={pending} focusableWhenDisabled className="btn-login relative mt-2 w-full">
         {pending ? (
           <>
             <LoaderCircle className="animate-spin" aria-hidden />
             Entrando…
           </>
         ) : (
-          "Entrar"
+          <>
+            Entrar
+            {/* a seta num quadro mais escuro na ponta do botão; avança um pouco no hover e no foco */}
+            <span aria-hidden className="absolute inset-y-1.5 right-1.5 grid aspect-square place-items-center rounded-[10px] bg-black/12 transition-transform duration-200 ease-out group-hover/button:translate-x-0.5 group-focus-visible/button:translate-x-0.5">
+              <ArrowRight className="size-[18px]" />
+            </span>
+          </>
         )}
       </Button>
     </>

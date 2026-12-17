@@ -123,6 +123,7 @@ Telas de referência usam sempre **Verde + Claro**, e conferem o Preto.
 ## Tipografia
 
 - **Interface:** Geist (Google Fonts, `next/font`), variável. Fallback: `ui-sans-serif, system-ui, sans-serif`.
+- **Títulos:** Funnel Display (Google Fonts, `next/font`, `--font-display` → token `--font-heading`), variável: grotesca de desenho próprio, com terminais que afunilam. Vale em `h1` e `h2` (regra base no `globals.css`) e nos títulos de card, modal e painel (`CardTitle`, `DialogTitle`, `SheetTitle` usam `font-heading`). `h3` fica na Geist, porque é o texto de linhas de lista. O wordmark "fluxo" continua na Geist 800.
 - **Mono:** Geist Mono em todo número e rótulo: valores (`<Money>`, `<Delta>`), o patrimônio do hero, KPIs, overlines (grupos da sidebar, rótulos de KPI, 11px, maiúsculas, `0.08em`). Utilitário `num` (Geist Mono + `tabular-nums` + `−0.04em`). Valor grande: peso 500, tracking `−0.05em`.
 - **Moeda:** `Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })` → `R$ 1.234,56`, `-R$ 84,90`. Em listas, receita leva `+` e cor `income`; despesa leva cor `expense`. Porcentagem com sinal usa o menos tipográfico `−`.
 - **Datas:** `05/03/2026` em tabelas, `16 out` em listas, `Quinta-feira, 5 de março` em cabeçalhos de dia, `out/26` em eixos.
@@ -130,8 +131,8 @@ Telas de referência usam sempre **Verde + Claro**, e conferem o Preto.
 | Token | Tamanho / linha | Peso | Tracking | Uso |
 |---|---|---|---|---|
 | `display` | 32 / 38 (desktop 36 / 42) | 700 | −0.02em | saldo principal |
-| `h1` | 24 / 30 | 700 | −0.015em | título da página |
-| `h2` | 18 / 24 | 600 | −0.01em | título de card/seção |
+| `h1` | 24 / 30 (desktop 30 / 36) | 600 | −0.035em | título da página (Funnel Display) |
+| `h2` | 16 / 22 | 600 | −0.01em | título de card/seção (Funnel Display) |
 | `h3` | 15 / 20 | 600 | 0 | título de linha, item de lista |
 | `body` | 14 / 20 | 400 | 0 | texto corrido, tabelas |
 | `small` | 13 / 18 | 500 | 0 | metadados, legenda de valor |
@@ -222,7 +223,7 @@ Nas tabelas do desktop (Transações, Limites) não há arrastar; o clique direi
 1. **Dashboard:** saudação + mês, card de saldo (display) com "olho" do modo privado, KPIs Receitas/Despesas do mês com Delta, gráfico de barras dos 6 meses (income × expense), limites em atenção, últimas transações.
 2. **Transações:** busca + filtros (chips: período, conta, categoria), lista agrupada por dia com total do dia, botão "+" na barra inferior.
 3. **Limites / Metas:** abas Limites | Metas; limite por categoria com barra e estado; meta com valor guardado, alvo, prazo e quanto falta por mês.
-4. **Login:** ícone + wordmark, "Entrar", usuário, senha (mostrar/ocultar), botão primário largo, link "Ver demonstração", assinatura "por FLTR Systems".
+4. **Login:** no desktop, duas colunas sobre o fundo da página (com a aura), sem card no lado da marca. À esquerda o logo, a moeda do fluxo como luz na cor de destaque (anel `primary` com sombra suave, a água enchendo ao abrir e as ondas correndo) entre três cartões de vidro (`glass`) que flutuam: Salário e Mercado com ícone em `cat-icon` e valor mono em `income`/`expense`, e Reserva com a barra de progresso padrão; embaixo, a frase "Contas, cartões, investimentos e dívidas num lugar só." em `h2` 38/600 (Funnel Display). À direita, o formulário num card de vidro (`glass`, raio 22): "Entrar", usuário, senha (mostrar/ocultar, aviso de Caps Lock), o botão Entrar e o rodapé "Sessão criptografada"; o © embaixo. **Botão Entrar** (`.btn-login`): 48px, raio 14, 15/600, verde aceso com luz fina no topo e sombra curta abaixo (sem a nuvem verde do `btn-acc`), a seta num quadro mais escuro na ponta que avança 2px no hover e no foco; enviando, troca por spinner + "Entrando…". No celular, só o logo e o card. Sem painel verde sólido: o verde é luz, nunca fundo de bloco.
 
 ## Voz e texto
 
