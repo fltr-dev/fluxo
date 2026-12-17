@@ -22,23 +22,26 @@ export default function Loading() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <SkChips items={["w-36", "w-36"]} />
+        <SkChips items={["w-40", "w-36"]} className="h-[34px]" />
       </div>
 
-      <section className="grid grid-cols-3 gap-3">
+      <section className="glass grid grid-cols-3 overflow-hidden rounded-[22px]">
         {Array.from({ length: 3 }, (_, i) => (
-          <Card key={i} className="gap-0.5 px-4 py-3">
-            <SkLine className="h-4 w-20 sm:h-5 sm:w-28" />
-            <SkLine className="h-6 w-24 sm:h-7 sm:w-32" />
-          </Card>
+          <div key={i} className="grid content-start gap-2 px-3.5 py-4 shadow-[-1px_0_0_var(--glass-b)] sm:gap-2.5 sm:px-5 sm:py-[18px]">
+            <span className="flex items-center gap-2.5">
+              <Skeleton className="size-[34px] rounded-[10px] max-sm:hidden" />
+              <SkLine className="h-3 w-16 sm:w-24" />
+            </span>
+            <SkLine className="h-5 w-20 sm:h-7 sm:w-36" />
+          </div>
         ))}
       </section>
 
       <Card className="gap-0 overflow-hidden py-0">
-        <div className="grid grid-cols-7 border-b bg-muted/40">
+        <div className="grid grid-cols-7 border-b bg-foreground/[0.03]">
           {Array.from({ length: 7 }, (_, i) => (
             <div key={i} className="flex justify-center py-2">
-              <SkLine className="h-4 w-6 sm:w-14" />
+              <SkLine className="h-3 w-4 sm:w-8" />
             </div>
           ))}
         </div>

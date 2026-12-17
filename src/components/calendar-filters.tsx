@@ -39,7 +39,9 @@ export function AccountFilter({ accounts, value }: { accounts: Parameters<typeof
       onValueChange={(v) => set({ conta: v || undefined })}
       emptyLabel="Todas as contas"
       groups={accountGroups(accounts)}
-      className="w-52"
+      size="sm"
+      // mesmo vidro e altura do botão "Todas as categorias" ao lado (outline, 32px)
+      className="w-52 border-(--glass-b) bg-(--glass-2) shadow-[inset_0_1px_0_var(--glass-hi)] data-[size=sm]:h-8 dark:bg-(--glass-2)"
     />
   )
 }
