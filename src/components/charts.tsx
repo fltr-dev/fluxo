@@ -24,6 +24,7 @@ import { brl, monthLabel, signedPct } from "@/lib/format"
 import { Delta, hide } from "@/components/bits"
 import { Tip, Tooltip as UiTooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
+import { useIsMobile } from "@/components/route-overlay"
 
 const compactNum = (n: number) => new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(n)
 const axis = { fontSize: 11, fill: "var(--muted-foreground)" }
@@ -446,7 +447,8 @@ export function CashFlow({ data }: { data: FlowPoint[] }) {
 /** Barras empilhadas por categoria ao longo dos meses; clicar numa categoria da legenda a tira da pilha. */
 export function StackedCategoryChart({ data, series }: { data: Record<string, string | number>[]; series: { key: string; name: string; color: string }[] }) {
   const legend = useSeriesToggle(series.map((s) => s.key))
-  const shown = series.filter((s) => legend.isVisible(s.key))
+  // a última visível leva o arredondado do topo; todas ficam montadas (hide) para a pilha não mudar de ordem ao religar
+  const top = series.findLast((s) => legend.isVisible(s.key))?.key
   return (
     <div className="grid gap-3">
       <BarChart responsive style={{ width: "100%", height: 280 }} data={data} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
@@ -454,8 +456,8 @@ export function StackedCategoryChart({ data, series }: { data: Record<string, st
         <XAxis dataKey="month" tickFormatter={monthLabel} tick={axis} axisLine={false} tickLine={false} tickMargin={8} />
         <YAxis tickFormatter={compactNum} tick={axis} axisLine={false} tickLine={false} width={64} />
         <Tooltip content={<Bubble />} cursor={<GlassCursor />} />
-        {shown.map((s, i) => (
-          <Bar key={s.key} dataKey={s.key} name={s.name} stackId="a" fill={s.color} maxBarSize={48} radius={i === shown.length - 1 ? [4, 4, 0, 0] : 0} />
+        {series.map((s) => (
+          <Bar key={s.key} dataKey={s.key} name={s.name} stackId="a" fill={s.color} maxBarSize={48} radius={s.key === top ? [4, 4, 0, 0] : 0} hide={!legend.isVisible(s.key)} />
         ))}
       </BarChart>
       <ToggleLegend isVisible={legend.isVisible} onToggle={legend.toggle} items={series.map((s) => ({ key: s.key, label: s.name, color: s.color, swatch: <Dot color={s.color} square /> }))} />
@@ -466,21 +468,22 @@ export function StackedCategoryChart({ data, series }: { data: Record<string, st
 /** Comparativo por categoria: período atual (cor da categoria) vs referência (cinza); a legenda liga e desliga cada um. */
 export function CompareBars({ data, refLabel }: { data: { name: string; color: string; cur: number; prev: number }[]; refLabel: string }) {
   const legend = useSeriesToggle(["cur", "prev"])
+  // no celular os nomes não cabem lado a lado: inclinados, terminando embaixo da própria barra
+  const mobile = useIsMobile()
   return (
     <div className="grid gap-3">
-      <BarChart responsive style={{ width: "100%", height: 260 }} data={data} barGap={4} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+      <BarChart responsive style={{ width: "100%", height: mobile ? 300 : 260 }} data={data} barGap={4} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
         <CartesianGrid {...grid} />
-        <XAxis dataKey="name" tick={axis} axisLine={false} tickLine={false} tickMargin={8} interval={0} />
+        <XAxis dataKey="name" tick={axis} axisLine={false} tickLine={false} tickMargin={8} interval={0} {...(mobile && { angle: -40, textAnchor: "end", height: 72 })} />
         <YAxis tickFormatter={compactNum} tick={axis} axisLine={false} tickLine={false} width={64} />
         <Tooltip content={<Bubble />} cursor={<GlassCursor />} />
-        {legend.isVisible("cur") && (
-          <Bar dataKey="cur" name="Período" radius={[4, 4, 0, 0]} maxBarSize={22}>
-            {data.map((d) => (
-              <Cell key={d.name} fill={d.color} />
-            ))}
-          </Bar>
-        )}
-        {legend.isVisible("prev") && <Bar dataKey="prev" name={refLabel} fill="var(--border)" radius={[4, 4, 0, 0]} maxBarSize={22} />}
+        {/* as duas séries ficam sempre montadas (hide em vez de tirar do gráfico): remontar "Período" o jogaria para depois do "Período anterior" */}
+        <Bar dataKey="cur" name="Período" radius={[4, 4, 0, 0]} maxBarSize={22} hide={!legend.isVisible("cur")}>
+          {data.map((d) => (
+            <Cell key={d.name} fill={d.color} />
+          ))}
+        </Bar>
+        <Bar dataKey="prev" name={refLabel} fill="var(--muted-foreground)" fillOpacity={0.4} radius={[4, 4, 0, 0]} maxBarSize={22} hide={!legend.isVisible("prev")} />
       </BarChart>
       <ToggleLegend
         isVisible={legend.isVisible}
@@ -497,7 +500,7 @@ export function CompareBars({ data, refLabel }: { data: { name: string; color: s
               </span>
             ),
           },
-          { key: "prev", label: refLabel, swatch: <Dot color="var(--muted-foreground)" square /> },
+          { key: "prev", label: refLabel, swatch: <Dot color="color-mix(in oklab, var(--muted-foreground) 40%, transparent)" square /> },
         ]}
       />
     </div>
