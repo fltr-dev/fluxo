@@ -255,6 +255,7 @@ export async function limitsWithUsage(period: Period) {
     categoryId: x.category_id,
     label: x.parent_name ? `${x.parent_name} / ${x.name}` : x.name,
     name: x.name,
+    parentName: x.parent_name,
     icon: x.icon,
     limit: Number(x.monthly_amount),
     spent: x.spent,

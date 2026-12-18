@@ -559,27 +559,30 @@ html[data-busy] :is([data-slot="sheet-content"], [data-slot="dialog-content"]) :
     inset 0 0 0 1px var(--glass-b),
     0 4px 14px -6px rgb(0 0 0 / 0.35);
 }
-/* Selo pequeno do canvas (parcela, manual, pendente): vidro, mono 11px. .tag-ai = sugestão da IA, no tom primário */
-.tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 7px;
-  border: 1px solid var(--glass-b);
-  background: var(--glass-2);
-  color: var(--muted-foreground);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-.tag-ai {
-  border-color: transparent;
-  background: color-mix(in oklab, var(--primary) 14%, transparent);
-  color: var(--primary);
+/* Selo pequeno do canvas (parcela, manual, pendente): vidro, mono 11px. .tag-ai = sugestão da IA, no tom primário.
+   Na camada de componentes para que utilitários de cor (text-warning, bg-income/10…) consigam tingir o selo. */
+@layer components {
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 7px;
+    border: 1px solid var(--glass-b);
+    background: var(--glass-2);
+    color: var(--muted-foreground);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .tag-ai {
+    border-color: transparent;
+    background: color-mix(in oklab, var(--primary) 14%, transparent);
+    color: var(--primary);
+  }
 }
 /* Ponto "ao vivo" da sincronização: pulso que se espalha a partir do ponto */
 .live-dot {
