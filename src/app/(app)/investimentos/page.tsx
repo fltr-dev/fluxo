@@ -125,9 +125,9 @@ export default async function InvestmentsPage({ searchParams }: PageProps<"/inve
     <div className="grid gap-4">
       {header}
 
-      <section aria-label="Resumo da carteira" className="glass grid grid-cols-2 overflow-hidden rounded-[22px] sm:grid-cols-3 xl:grid-cols-5">
+      <section aria-label="Resumo da carteira" className="glass grid grid-cols-2 overflow-hidden rounded-[22px] sm:grid-cols-6 xl:grid-cols-5">
         {kpis.map((k, i) => (
-          <div key={k.label} className={cn("grid content-start gap-2.5 px-5 py-[18px] shadow-[-1px_0_0_var(--glass-b),0_-1px_0_var(--glass-b)]", i === 0 && "max-sm:col-span-2")}>
+          <div key={k.label} className={cn("grid content-start gap-2.5 px-5 py-[18px] shadow-[-1px_0_0_var(--glass-b),0_-1px_0_var(--glass-b)] xl:col-span-1", i === 0 && "max-sm:col-span-2", i < 3 ? "sm:col-span-2" : "sm:col-span-3")}>
             <span className="flex items-center gap-2.5">
               <span className="cat-icon grid size-[34px] shrink-0 place-items-center rounded-[10px]" style={{ "--c": TONE[k.tone] } as React.CSSProperties}>
                 <k.icon className="size-[18px]" />

@@ -217,7 +217,7 @@ export function SkInvestKpis({ n, className }: { n: number; className: string })
   return (
     <section className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border ring-1 ring-border", className)}>
       {Array.from({ length: n }, (_, i) => (
-        <div key={i} className={cn("grid content-start gap-2 bg-card p-4", n === 5 && i === 0 && "max-sm:col-span-2")}>
+        <div key={i} className={cn("grid content-start gap-2 bg-card p-4", n === 5 && i === 0 && "max-sm:col-span-2", n === 5 && (i < 3 ? "sm:col-span-2" : "sm:col-span-3") + " xl:col-span-1")}>
           <span className="flex items-center gap-2.5">
             <Skeleton className="size-9 shrink-0 rounded-[10px]" />
             <SkLine className="h-3.5 w-20" />

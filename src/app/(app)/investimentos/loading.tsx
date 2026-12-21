@@ -10,7 +10,7 @@ export default function Loading() {
         <SkTabs items={["w-9", "w-11", "w-16", "w-12"]} item="h-7" />
       </SkInvestHeader>
 
-      <SkInvestKpis n={5} className="sm:grid-cols-3 xl:grid-cols-5" />
+      <SkInvestKpis n={5} className="sm:grid-cols-6 xl:grid-cols-5" />
 
       <Card className="gap-4 px-5 py-5">
         <SkCardHead title="w-44" description="w-80" />
