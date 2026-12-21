@@ -1,15 +1,17 @@
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronLeft, ChevronRight, Pencil, Search } from "lucide-react"
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChartLine, ChevronLeft, ChevronRight, Info, Pencil, Search, Wallet } from "@/components/icons"
 import Link from "next/link"
+import { Tip } from "@/components/ui/tooltip"
 import { notFound } from "next/navigation"
+import { CardHead } from "@/app/(app)/investimentos/shared"
 import { AccountAvatar } from "@/components/account-avatar"
-import { Empty, fieldClass, Money, PageTitle } from "@/components/bits"
+import { Empty, fieldClass, IconCircle, Money, PageTitle } from "@/components/bits"
 import { BalanceArea } from "@/components/charts"
 import { CreditCard } from "@/components/credit-card"
 import { PeriodMenu } from "@/components/filters"
 import { InlineName } from "@/components/inline-name"
 import { TxOptions, TxSwipe } from "@/components/tx-row"
 import { buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
 import { ACCOUNT_TYPES, cardUsage } from "@/lib/account-types"
 import { accountLook } from "@/lib/banks"
 import { monthEnd, monthOf, monthStart, today } from "@/lib/domain/dates"
@@ -19,6 +21,10 @@ import { accountBalanceSeries, listAccounts, listTransactions, PAGE_SIZE, parseF
 import { cn } from "@/lib/utils"
 import { AccountEditSheet } from "../account-edit"
 import { renameAccount } from "../actions"
+
+const OVERLINE = "font-mono text-[10.5px] leading-[14px] font-medium tracking-[0.09em] text-muted-foreground uppercase"
+// célula da faixa de resumo do Grafite (a de Limites e Relatórios)
+const CELL = "grid content-start gap-2 px-4 py-4 shadow-[-1px_0_0_var(--glass-b),0_-1px_0_var(--glass-b)] sm:gap-2.5 sm:px-5 sm:py-[18px]"
 
 export async function generateMetadata({ params }: PageProps<"/contas/[id]">) {
   const id = Number((await params).id)
@@ -70,20 +76,20 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
     ["Tipo", ACCOUNT_TYPES[acc.type]],
     ["Instituição", acc.institution ?? (acc.source === "MANUAL" ? "Conta manual" : "—")],
     ["Origem", acc.source === "PLUGGY" ? "Importada (Open Finance)" : "Lançamentos manuais"],
-    ["Última sincronização", acc.source === "PLUGGY" ? (acc.syncedAt ? ago(acc.syncedAt) : "nunca") : "—"],
     ...(acc.source === "MANUAL" ? ([["Saldo inicial", <Money key="o" value={acc.openingBalance} />]] as [string, React.ReactNode][]) : []),
     ["Reserva de emergência", acc.isEmergencyReserve ? "Compõe a reserva" : "Não"],
-    ...(card ? cardInfo : []),
+    // na conta comum a sincronização aparece no Saldo do resumo; o cartão não tem essa célula
+    ...(card ? ([["Última sincronização", acc.source === "PLUGGY" ? (acc.syncedAt ? ago(acc.syncedAt) : "nunca") : "—"], ...cardInfo] as [string, React.ReactNode][]) : []),
   ]
 
   return (
     <div className="grid gap-5">
       <PageTitle
-        title={<InlineName id={acc.id} value={acc.name} action={renameAccount} label="conta" inputClassName="h-9 text-2xl font-semibold tracking-tight md:text-2xl" />}
+        title={<InlineName id={acc.id} value={acc.name} action={renameAccount} label="conta" inputClassName="h-9 font-(family-name:--font-heading) text-2xl font-semibold tracking-[-0.035em] md:h-10 md:text-[30px] md:leading-9" />}
         description={
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {look.bankName ?? ACCOUNT_TYPES[acc.type]}
-            {acc.archived && <span className="rounded-full bg-muted px-2 text-xs">arquivada</span>}
+            {acc.archived && <span className="tag">Arquivada</span>}
           </span>
         }
       >
@@ -97,8 +103,9 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
         </Link>
       </PageTitle>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,4fr)_repeat(3,minmax(0,3fr))] lg:gap-4" aria-label="Resumo da conta">
-        {card ? (
+      {/* faixa de resumo do Grafite; no cartão de crédito, o cartão na cor do banco fica ao lado */}
+      <section className={cn("grid gap-3 lg:gap-4", card && "lg:grid-cols-[minmax(0,4fr)_minmax(0,9fr)]")} aria-label="Resumo da conta">
+        {card && (
           <CreditCard
             look={look}
             name={<span className="truncate">{acc.name}</span>}
@@ -107,74 +114,66 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
             creditLimit={acc.creditLimit}
             availableCreditLimit={acc.availableCreditLimit}
             billDueDate={acc.billDueDate}
-            className="col-span-2 lg:col-span-1"
           />
-        ) : (
-          /* Sem min-w-0 no bloco do saldo: se o valor não couber ao lado do avatar, ele desce em vez de ser cortado */
-          <Card className="col-span-2 flex-row flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 lg:col-span-1">
-            <AccountAvatar look={look} size={48} className="rounded-xl" />
-            <div className="grid">
-              <span className="text-sm font-medium text-muted-foreground">Saldo atual</span>
-              <span className="text-2xl font-semibold tracking-tight tabular-nums">
-                <Money value={acc.balance} />
-              </span>
-            </div>
-          </Card>
         )}
-        {[
-          { label: "Receitas no mês", value: flow.income, icon: ArrowDownLeft, color: "#22c55e" },
-          { label: "Despesas no mês", value: flow.expense, icon: ArrowUpRight, color: "#f43f5e" },
-          { label: "Resultado do mês", value: flow.income - flow.expense, icon: ArrowLeftRight, color: "#0ea5e9", signed: true, wide: true },
-        ].map((k) => (
-          <Card key={k.label} className={cn("gap-1 px-4 py-4", k.wide && "col-span-2 lg:col-span-1")}>
-            <span className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-              <k.icon className="size-4" style={{ color: k.color }} />
-              {k.label}
-            </span>
-            <Money value={k.value} signed={k.signed} className="text-xl font-semibold tracking-tight" />
-            <span className="text-xs text-muted-foreground">Sem transferências</span>
-          </Card>
-        ))}
+        <div className={cn("glass grid grid-cols-2 overflow-hidden rounded-[22px]", card ? "sm:grid-cols-3" : "sm:grid-cols-4")}>
+          {!card && (
+            <div className={CELL}>
+              <span className="flex items-center gap-2.5">
+                <AccountAvatar look={look} size={34} className="rounded-[10px] max-sm:size-7! max-sm:rounded-[9px]" />
+                <span className={OVERLINE}>Saldo atual</span>
+              </span>
+              <Money value={acc.balance} className="text-[19px] font-semibold tracking-[-0.03em] max-[359px]:text-[17px] sm:text-[23px]" />
+              <span className="text-xs text-muted-foreground">{acc.source === "PLUGGY" ? (acc.syncedAt ? `Sincronizado ${ago(acc.syncedAt)}` : "Nunca sincronizado") : "Conta manual"}</span>
+            </div>
+          )}
+          {[
+            { label: "Receitas", value: flow.income, icon: ArrowDownLeft, color: "var(--income)" },
+            { label: "Despesas", value: flow.expense, icon: ArrowUpRight, color: "var(--expense)" },
+            { label: "Resultado", suffix: "do mês", value: flow.income - flow.expense, icon: Wallet, color: "#0ea5e9", signed: true },
+          ].map((k) => (
+            <div key={k.label} className={cn(CELL, card && k.signed && "max-sm:col-span-2")}>
+              <span className="flex items-center gap-2.5">
+                <IconCircle icon={k.icon} color={k.color} className="size-7 shrink-0 rounded-[9px] sm:size-[34px] sm:rounded-[10px] [&_svg]:size-3.5 sm:[&_svg]:size-4" />
+                {/* no celular o "no mês" desce para a dica, para o rótulo caber numa linha ao lado do ícone */}
+                <span className={OVERLINE}>{k.label}<span className="max-sm:hidden"> {k.suffix ?? "no mês"}</span></span>
+              </span>
+              <Money value={k.value} signed={k.signed} className="text-[19px] font-semibold tracking-[-0.03em] max-[359px]:text-[17px] sm:text-[23px]" />
+              <span className="text-xs text-muted-foreground"><span className="sm:hidden">No mês, sem</span><span className="max-sm:hidden">Sem</span> transferências</span>
+            </div>
+          ))}
+        </div>
       </section>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-semibold">Evolução do saldo</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {series.length >= 2 ? <BalanceArea data={series} color={look.color} /> : <p className="py-10 text-center text-sm text-muted-foreground">O histórico de saldo aparece depois de algumas sincronizações.</p>}
-          </CardContent>
+        <Card className="gap-4 p-5">
+          <CardHead icon={ChartLine} title="Evolução do Saldo" description="Últimos 12 meses" />
+          {series.length >= 2 ? <BalanceArea data={series} color={look.color} /> : <p className="py-10 text-center text-sm text-muted-foreground">O histórico de saldo aparece depois de algumas sincronizações.</p>}
         </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-semibold">Detalhes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid gap-2.5 text-sm">
-              {info.map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-4 border-b pb-2.5 last:border-0 last:pb-0">
-                  <dt className="text-muted-foreground">{k}</dt>
-                  <dd className="text-right font-medium">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </CardContent>
+        <Card className="gap-4 p-5">
+          <CardHead icon={Info} title="Detalhes" />
+          <dl className="grid gap-2.5 text-sm">
+            {info.map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-4 border-b pb-2.5 last:border-0 last:pb-0">
+                <dt className="text-muted-foreground">{k}</dt>
+                <dd className="text-right font-medium">{v}</dd>
+              </div>
+            ))}
+          </dl>
         </Card>
       </div>
 
       <section className="grid gap-3" aria-label="Histórico de transações">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold tracking-tight">Histórico de transações</h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <form method="get" role="search" className="relative">
+        <CardHead icon={ArrowLeftRight} title="Histórico de Transações" description={`${dateBR(f.from)} a ${dateBR(f.to)}`}>
+          <div className="flex items-center gap-2 max-sm:w-full">
+            <form method="get" role="search" className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
               {typeof sp.periodo === "string" && <input type="hidden" name="periodo" value={sp.periodo} />}
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <input name="q" defaultValue={f.q} placeholder="Buscar na conta…" aria-label="Buscar transações da conta" className={cn(fieldClass, "w-56 pl-9")} />
+              <input name="q" defaultValue={f.q} placeholder="Buscar na conta…" aria-label="Buscar transações da conta" className={cn(fieldClass, "h-10 rounded-xl border-(--glass-b) bg-(--glass) pl-9 shadow-none dark:bg-(--glass)")} />
             </form>
             <PeriodMenu f={f} sp={{ ...sp, editar: undefined }} />
           </div>
-        </div>
+        </CardHead>
 
         {rows.length === 0 ? (
           <Empty icon={Search} title="Nada por aqui" action={<Link href={self} className={buttonVariants({ variant: "outline" })}>Limpar filtros</Link>}>
@@ -182,37 +181,36 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
           </Empty>
         ) : (
           <TxOptions options={options}>
-          <div className="grid gap-4">
-            {[...days].map(([day, list]) => {
-              const net = dayNet(list)
-              return (
-                <section key={day} className="grid gap-1.5">
-                  <div className="flex justify-between px-1 text-xs font-medium text-muted-foreground">
-                    <span>{dayLabel(day)}</span>
-                    {net ? <Money value={net} signed /> : <span>—</span>}
-                  </div>
-                  <Card className="gap-0 py-0">
+            {/* um card só, com a faixa de cada dia (data e quanto o dia somou), como Últimas Transações no Início */}
+            <Card className="gap-0 py-0">
+              {[...days].map(([day, list]) => {
+                const net = dayNet(list)
+                return (
+                  <section key={day} aria-label={dayLabel(day)} className="border-t first:border-t-0">
+                    <div className="flex h-8 items-center justify-between bg-foreground/[0.025] px-5 text-xs font-medium text-muted-foreground md:px-6">
+                      <span>{dayLabel(day)}</span>
+                      {net ? <Money value={net} signed className="text-xs" /> : <span>—</span>}
+                    </div>
                     {list.map((r) => (
                       <TxSwipe key={r.tx.id} item={r} href={txHref(r.tx)} />
                     ))}
-                  </Card>
-                </section>
-              )
-            })}
-          </div>
+                  </section>
+                )
+              })}
+            </Card>
           </TxOptions>
         )}
 
         {pages > 1 && (
           <nav className="flex items-center justify-between gap-3 text-sm" aria-label="Paginação">
-            <span className="text-muted-foreground">Página {f.page} de {pages} · {count} transações</span>
+            <span className="text-muted-foreground">Página <span className="num">{f.page}</span> de <span className="num">{pages}</span> · <span className="num">{count}</span> transações</span>
             <div className="flex gap-1">
-              <Link aria-disabled={f.page <= 1} href={withParams(sp, { pagina: f.page - 1, editar: undefined })} className={buttonVariants({ variant: "outline", size: "icon", className: f.page <= 1 && "pointer-events-none opacity-50" })} aria-label="Página anterior">
+              <Tip label="Página anterior"><Link aria-disabled={f.page <= 1} href={withParams(sp, { pagina: f.page - 1, editar: undefined })} className={buttonVariants({ variant: "outline", size: "icon", className: f.page <= 1 && "pointer-events-none opacity-50" })} aria-label="Página anterior">
                 <ChevronLeft />
-              </Link>
-              <Link aria-disabled={f.page >= pages} href={withParams(sp, { pagina: f.page + 1, editar: undefined })} className={buttonVariants({ variant: "outline", size: "icon", className: f.page >= pages && "pointer-events-none opacity-50" })} aria-label="Próxima página">
+              </Link></Tip>
+              <Tip label="Próxima página"><Link aria-disabled={f.page >= pages} href={withParams(sp, { pagina: f.page + 1, editar: undefined })} className={buttonVariants({ variant: "outline", size: "icon", className: f.page >= pages && "pointer-events-none opacity-50" })} aria-label="Próxima página">
                 <ChevronRight />
-              </Link>
+              </Link></Tip>
             </div>
           </nav>
         )}

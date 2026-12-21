@@ -3,7 +3,7 @@
 import * as React from "react"
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "cn"
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon, SearchIcon } from "lucide-react"
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon, SearchIcon } from "@/components/icons"
 
 // Peças visuais do seletor (padrão shadcn/base). As mesmas classes servem ao Select, ao Combobox (lista com busca)
 // e ao seletor de categoria, para os três terem a mesma cara.
@@ -21,7 +21,7 @@ export const selectTriggerClass = cn(
 
 /** Popup: anel de 1px + sombra de popover/menu, abre e fecha com fade + zoom (150ms, curva do design). */
 export const selectPopupClass = cn(
-  "relative flex max-h-(--available-height) min-w-(--anchor-width) origin-(--transform-origin) flex-col overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/.18)] ring-1 ring-foreground/10 outline-none",
+  "relative flex max-h-(--available-height) min-w-(--anchor-width) origin-(--transform-origin) flex-col overflow-hidden rounded-lg glass-pop text-popover-foreground shadow-[0_8px_24px_-8px_rgb(0_0_0/.18)] ring-1 ring-foreground/10 outline-none",
   EASE,
   "data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
 )

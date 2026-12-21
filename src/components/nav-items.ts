@@ -7,44 +7,48 @@ import {
   Landmark,
   LayoutDashboard,
   ListChecks,
-  PiggyBank,
   ShieldCheck,
   Tags,
   Target,
   TrendingUp,
   type LucideIcon,
-} from "lucide-react"
+} from "@/components/icons"
 
 /** `disabled`: aparece no menu, mas inativo (recurso escondido por enquanto) */
 export type NavItem = { href: string; label: string; icon: LucideIcon; disabled?: boolean }
 
+// Ordem e grupos da direção Grafite (canvas "Direções"): o que você vê, o que você tem, o que você planeja; ajustes por último.
 export const NAV: { group: string; items: NavItem[] }[] = [
   {
-    group: "Visão geral",
+    group: "Visão",
     items: [
-      { href: "/", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/cofy", label: "Cofy", icon: PiggyBank, disabled: true },
-      { href: "/relatorios", label: "Relatórios", icon: ChartColumn },
-      { href: "/investimentos", label: "Investimentos", icon: TrendingUp },
+      { href: "/", label: "Início", icon: LayoutDashboard },
       { href: "/transacoes", label: "Transações", icon: ArrowLeftRight },
       { href: "/calendario", label: "Calendário", icon: CalendarDays },
+      { href: "/relatorios", label: "Relatórios", icon: ChartColumn },
+    ],
+  },
+  {
+    group: "Patrimônio",
+    items: [
+      { href: "/investimentos", label: "Investimentos", icon: TrendingUp },
+      { href: "/contas", label: "Contas", icon: Landmark },
+      { href: "/dividas", label: "Dívidas", icon: HandCoins },
     ],
   },
   {
     group: "Planejamento",
     items: [
-      { href: "/limites", label: "Limites", icon: Gauge },
       { href: "/metas", label: "Metas", icon: Target },
-      { href: "/dividas", label: "Dívidas", icon: HandCoins },
+      { href: "/limites", label: "Limites", icon: Gauge },
       { href: "/reserva", label: "Reserva", icon: ShieldCheck },
     ],
   },
   {
-    group: "Configuração",
+    group: "Ajustes",
     items: [
       { href: "/categorias", label: "Categorias", icon: Tags },
       { href: "/regras", label: "Regras", icon: ListChecks },
-      { href: "/contas", label: "Contas", icon: Landmark },
     ],
   },
 ]

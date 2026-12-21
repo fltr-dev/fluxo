@@ -1,13 +1,13 @@
 "use client"
 
-import { ChartColumn, ChevronRight, Eye, EyeOff, House, LogOut, Menu, Moon, Plus, RefreshCw, Settings, Sun, ArrowLeftRight } from "lucide-react"
+import { Tip } from "@/components/ui/tooltip"
+import { ChartColumn, ChevronRight, Eye, EyeOff, House, LogOut, Menu, Moon, Plus, RefreshCw, Settings, Sun, ArrowLeftRight } from "@/components/icons"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
 import { useFormStatus } from "react-dom"
 import { Logo } from "@/components/logo"
 import { useSettings } from "@/components/settings-dialog"
-import { DevBadge } from "@/components/bits"
 import { NavList, type Badges, type SidebarAccount } from "@/components/sidebar"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -16,7 +16,7 @@ import { isDark, applyTheme } from "@/lib/theme-client"
 import { cn } from "@/lib/utils"
 import { ACCOUNTS_HREF, currentNav, isActive } from "./nav-items"
 
-/** "Visão geral › Dashboard" no desktop; logo + nome da página no celular. */
+/** "Visão › Início" no desktop; logo + nome da página no celular. */
 export function Breadcrumb({ accounts }: { accounts: { id: number; name: string }[] }) {
   const path = usePathname()
   const nav = currentNav(path)
@@ -48,7 +48,7 @@ export function Breadcrumb({ accounts }: { accounts: { id: number; name: string 
 /** Alterna claro ↔ escuro no login. Dentro do app o tema fica só em Configurações › Aparência. */
 export function ThemeToggle({ className }: { className?: string }) {
   return (
-    <Button variant="ghost" size="icon-sm" className={cn("max-md:size-9", className)} aria-label="Alternar tema" onClick={() => applyTheme(isDark() ? "light" : "dark")}>
+    <Button variant="outline" size="icon-lg" className={cn("rounded-xl", className)} aria-label="Alternar tema" onClick={() => applyTheme(isDark() ? "light" : "dark")}>
       {/* os dois ícones ficam no DOM; o CSS escolhe, sem depender do tema na hidratação */}
       <Moon className="dark:hidden" />
       <Sun className="hidden dark:block" />
@@ -63,7 +63,7 @@ export function PrivacyToggle({ className }: { className?: string }) {
     setCookie("privacy", on ? "1" : "0")
   }
   return (
-    <Button variant="ghost" size="icon-sm" className={cn("max-md:size-9", className)} aria-label="Mostrar ou esconder valores" title="Mostrar/esconder valores" onClick={toggle}>
+    <Button variant="outline" size="icon-lg" className={cn("rounded-xl", className)} aria-label="Mostrar ou esconder valores" tooltip="Mostrar ou esconder valores" onClick={toggle}>
       <Eye className="in-[.privacy]:hidden" />
       <EyeOff className="hidden in-[.privacy]:block" />
     </Button>
@@ -71,7 +71,17 @@ export function PrivacyToggle({ className }: { className?: string }) {
 }
 
 /** Botão de sincronizar: o ícone gira enquanto a server action roda. */
-export function SyncButton({ compact }: { compact?: boolean }) {
+/** Topo do app. No Início (desktop) ele some: o cabeçalho da própria tela faz esse papel, como no canvas Grafite. */
+export function TopBar({ className, children }: { className?: string; children: React.ReactNode }) {
+  const path = usePathname()
+  return <header className={cn(className, path === "/" && "md:hidden")}>{children}</header>
+}
+
+/**
+ * Sincronizar. `live`: o status "Sincronizado há…" com o ponto vivo vira o próprio botão (cabeçalho do Início);
+ * `compact`: só o ícone (celular); `icon`: só o ícone, no mesmo vidro dos botões ao lado (cabeçalho do Início).
+ */
+export function SyncButton({ compact, live, icon }: { compact?: boolean; live?: React.ReactNode; icon?: boolean }) {
   const { pending } = useFormStatus()
   // a onda do logo fica em loop enquanto a sincronização roda (CSS lê o atributo no <html>)
   useEffect(() => {
@@ -80,8 +90,27 @@ export function SyncButton({ compact }: { compact?: boolean }) {
     else delete root.dataset.syncing
     return () => void delete root.dataset.syncing
   }, [pending])
+  if (live)
+    return (
+      <Tip label="Sincronizar agora" align="start">
+      <button
+        type="submit"
+        disabled={pending}
+        className="-mx-1.5 inline-flex h-6 w-fit items-center gap-2 rounded-md px-1.5 text-xs text-muted-foreground transition-colors duration-200 outline-none hover:bg-(--glass) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-progress"
+      >
+        {pending ? <RefreshCw className="size-3.5 animate-spin text-income" /> : <span className="live-dot size-[7px] rounded-full bg-income" />}
+        {pending ? "Sincronizando…" : live}
+      </button>
+      </Tip>
+    )
+  if (icon)
+    return (
+      <Button type="submit" autoPending={false} variant="outline" size="icon-lg" className="rounded-xl" disabled={pending} aria-label={pending ? "Sincronizando…" : "Sincronizar agora"} tooltip="Sincronizar agora">
+        <RefreshCw className={cn(pending && "animate-spin text-income")} />
+      </Button>
+    )
   return (
-    <Button type="submit" autoPending={false} variant={compact ? "ghost" : "outline"} size={compact ? "icon-sm" : "sm"} className={cn(compact && "max-md:size-9")} disabled={pending} aria-label="Sincronizar agora">
+    <Button type="submit" autoPending={false} variant={compact ? "ghost" : "outline"} size={compact ? "icon-sm" : "lg"} className={cn("rounded-xl", compact && "max-md:size-9")} disabled={pending} aria-label="Sincronizar agora">
       <RefreshCw className={cn(pending && "animate-spin")} />
       {!compact && (pending ? "Sincronizando…" : "Sincronizar")}
     </Button>
@@ -104,66 +133,75 @@ export function MobileNav({ signOut, badges, accounts, accountsOpen: initialOpen
     setAccountsOpen(v)
     setCookie("sidebar-accounts", v ? "open" : "closed")
   }, [])
-  const item = ({ href, label, icon: Icon }: (typeof MOBILE)[number]) => (
-    <Link
-      key={href}
-      href={href}
-      aria-current={isActive(href, path) ? "page" : undefined}
-      className={cn("my-1.5 flex min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-medium text-muted-foreground transition-colors duration-150 active:bg-muted", isActive(href, path) && "text-primary")}
-    >
-      <Icon className="size-5" />
-      {label}
-    </Link>
-  )
+  // tela fora da barra (Contas, Metas…) acende o "Mais", onde ela mora
+  const at = MOBILE.findIndex((m) => isActive(m.href, path))
+  const on = at < 0 ? MOBILE.length : at
+  const tab = (i: number) =>
+    cn(
+      "relative z-10 flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium text-foreground/70 transition-[color,transform] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-95",
+      i === on && "text-primary [--duo-o:0.35]",
+    )
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-stretch border-t bg-background/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden" aria-label="Navegação principal">
-      {item(MOBILE[0])}
-      {item(MOBILE[1])}
-      <Link href="/transacoes?nova=1" aria-label="Nova transação" className="grid h-11 w-12 shrink-0 place-items-center self-center rounded-xl bg-primary text-primary-foreground transition duration-150 active:scale-95 active:bg-primary/85">
-        <Plus className="size-5" />
-      </Link>
-      {item(MOBILE[2])}
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger className="my-1.5 flex min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-medium text-muted-foreground transition-colors duration-150 active:bg-muted">
-          <Menu className="size-5" />
-          Mais
-        </SheetTrigger>
-        <SheetContent side="right" className="w-72 gap-0 p-0">
-          <div className="flex h-14 items-center gap-2.5 border-b px-4">
-            <Logo />
-            <SheetTitle className="text-[17px] font-extrabold tracking-[-0.03em]">{appName}</SheetTitle>
-          </div>
-          {/* fechar ao escolher uma tela; o botão de recolher as contas não deve fechar o painel */}
-          <div className="flex-1 overflow-y-auto py-2" onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)}>
-            <NavList badges={badges} accounts={accounts} accountsOpen={accountsOpen} onAccountsOpenChange={toggleAccounts} />
-          </div>
-          <div className="grid gap-1 border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                className="flex-1 justify-start"
-                onClick={() => {
-                  setOpen(false)
-                  settings.open()
-                }}
-              >
-                <Settings />
-                Configurações
-              </Button>
-              <form action={signOut}>
-                <Button type="submit" variant="destructive">
-                  <LogOut />
-                  Sair
-                </Button>
-              </form>
+    <nav className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex items-center gap-2.5 md:hidden" aria-label="Navegação principal">
+      <div className="tabbar relative grid h-16 flex-1 grid-cols-4 rounded-full p-1.5">
+        <span
+          aria-hidden
+          className="tabbar-on absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/4)] rounded-full transition-transform duration-300 ease-[cubic-bezier(.2,.7,.2,1)] motion-reduce:transition-none"
+          style={{ transform: `translateX(${on * 100}%)` }}
+        />
+        {MOBILE.map(({ href, label, icon: Icon }, i) => (
+          <Link key={href} href={href} aria-current={i === at ? "page" : undefined} className={tab(i)}>
+            <Icon className="size-[22px]" />
+            <span className="max-w-full truncate px-1">{label}</span>
+          </Link>
+        ))}
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger className={tab(MOBILE.length)}>
+            <Menu className="size-[22px]" />
+            Mais
+          </SheetTrigger>
+          <SheetContent side="right" className="w-72 gap-0 p-0">
+            <div className="flex h-14 items-center gap-2.5 border-b px-4">
+              <Logo />
+              <SheetTitle className="text-[21px] font-bold tracking-[-0.04em]">{appName}</SheetTitle>
+              <span className="num ml-auto inline-flex h-[18px] items-center gap-1.5 rounded-md border border-(--glass-b) bg-(--glass) px-1.5 text-[11px] text-muted-foreground">
+                v{version}
+                {dev && <span className="size-1.5 rounded-full bg-warning" aria-label="dev" />}
+              </span>
             </div>
-            <p className="flex items-center gap-1.5 px-2 text-xs text-muted-foreground">
-              <span className="tabular-nums">v{version}</span>
-              {dev && <DevBadge />}
-            </p>
-          </div>
-        </SheetContent>
-      </Sheet>
+            {/* fechar ao escolher uma tela; o botão de recolher as contas não deve fechar o painel */}
+            <div className="flex-1 overflow-y-auto py-2" onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)}>
+              <NavList badges={badges} accounts={accounts} accountsOpen={accountsOpen} onAccountsOpenChange={toggleAccounts} />
+            </div>
+            <div className="grid gap-1 border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  className="flex-1 justify-start"
+                  onClick={() => {
+                    setOpen(false)
+                    settings.open()
+                  }}
+                >
+                  <Settings />
+                  Configurações
+                </Button>
+                <form action={signOut}>
+                  <Button type="submit" variant="destructive">
+                    <LogOut />
+                    Sair
+                  </Button>
+                </form>
+              </div>
+            </div>
+          </SheetContent>
+        </Sheet>
+      </div>
+      <Tip label="Nova transação">
+        <Link href="/transacoes?nova=1" aria-label="Nova transação" className="fab fab-round grid size-16 shrink-0 place-items-center rounded-full text-primary-foreground transition duration-150 active:scale-95">
+          <Plus className="size-[26px]" />
+        </Link>
+      </Tip>
     </nav>
   )
 }

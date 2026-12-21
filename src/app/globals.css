@@ -26,15 +26,94 @@
   }
 }
 
-/* Ícone de categoria (e todo IconCircle): a cor vem em --c. Claro: fundo cheio com ícone branco.
-   Escuro: fundo da cor a 16% com o ícone na cor cheia, que destaca mais no fundo escuro. */
+/* Ícone de categoria (e todo IconCircle): a cor vem em --c. Vidro colorido nos dois temas: fundo da cor a 15%,
+   contorno a 26% e o ícone na cor (no claro, escurecida para ter contraste com o fundo claro). */
+/* Tooltip de vidro (acrílico): o popover a 55% com blur forte, deixa ver o fundo de leve; contorno fino e luz no topo */
+@utility tooltip-glass {
+  background: color-mix(in oklab, var(--popover) 55%, transparent);
+  color: var(--popover-foreground);
+  border: 1px solid color-mix(in oklab, var(--popover-foreground) 12%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 16px 40px -12px rgb(0 0 0 / 0.5);
+}
 @utility cat-icon {
-  background-color: var(--c);
-  color: #fff;
+  background-color: color-mix(in oklab, var(--c) 15%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 26%, transparent);
+  color: color-mix(in oklab, var(--c) 78%, black);
   @variant dark {
-    background-color: color-mix(in oklab, var(--c) 16%, transparent);
     color: var(--c);
   }
+}
+
+/* Superfície de vidro (Grafite): fundo translúcido sobre a aura da página, contorno fino e luz no topo.
+   O blur mora numa camada de fundo (::before), não no próprio card: um elemento com backdrop-filter impede o blur
+   de tudo que está dentro dele, e assim os tooltips de vidro dos gráficos conseguem desfocar as barras por trás. */
+@utility glass {
+  position: relative;
+  isolation: isolate;
+  box-shadow:
+    0 0 0 1px var(--glass-b),
+    inset 0 1px 0 var(--glass-hi),
+    var(--glass-shadow);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: var(--glass);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: blur(24px) saturate(150%);
+    pointer-events: none;
+  }
+}
+
+/* Vidro das camadas que abrem por cima (popover, menus, select, modal, painel): o fundo do popover a 80% com blur forte */
+@utility glass-pop {
+  background-color: color-mix(in oklab, var(--popover) 80%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+}
+
+/* Item ativo da sidebar (o marcador que desliza): uma pílula de vidro que esquenta para o verde a partir do ícone,
+   com contorno fino tingido e um brilho baixo. Sem barra na borda. */
+@utility nav-on {
+  background:
+    radial-gradient(80% 140% at 0% 50%, color-mix(in oklab, var(--primary) 18%, transparent), transparent 70%),
+    var(--glass-2);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--primary) 22%, var(--glass-b)),
+    inset 0 1px 0 var(--glass-hi),
+    0 8px 22px -14px color-mix(in oklab, var(--primary) 70%, transparent);
+}
+
+/* Sidebar recolhida: o marcador é um quadrado de 40px e o verde vem de baixo, para o ícone ativo ficar no centro de um "botão aceso" */
+aside[data-collapsed="true"] .nav-on {
+  background:
+    radial-gradient(90% 70% at 50% 110%, color-mix(in oklab, var(--primary) 30%, transparent), transparent 70%),
+    var(--glass-2);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--primary) 32%, transparent),
+    0 6px 18px -8px color-mix(in oklab, var(--primary) 60%, transparent);
+}
+
+
+/* Ação principal: verde com luz de cima e brilho embaixo */
+@utility btn-acc {
+  background-image: linear-gradient(180deg, color-mix(in oklab, var(--primary) 82%, white), var(--primary));
+  box-shadow:
+    0 10px 28px -12px var(--primary),
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+
+/* Números e rótulos em Geist Mono (valores, KPIs, overlines) */
+@utility num {
+  font-family: var(--font-geist-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
 }
 
 @theme inline {
@@ -45,7 +124,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-display);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -84,29 +163,39 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Paleta fluxo (DESIGN.md): base zinc + Verde fluxo; receita em verde, despesa em rosa, atenção em âmbar */
+/* Paleta Grafite (DESIGN.md): grafite + verde fluxo como luz; receita em verde, despesa em rosa, atenção em âmbar.
+   Claro = papel #F3F3F1 com vidro branco; o hero continua escuro nos dois temas. */
 :root {
-  --background: #fafafa; /* zinc-50: fundo da página */
-  --foreground: #09090b; /* zinc-950 */
-  --card: #ffffff;
-  --card-foreground: #09090b;
+  --background: #f3f3f1;
+  --foreground: #0a0a0b;
+  --card: #fcfcfb; /* o vidro branco sobre o papel, opaco para o que precisa cobrir (linhas que arrastam) */
+  --card-foreground: #0a0a0b;
   --popover: #ffffff;
-  --popover-foreground: #09090b;
-  --primary: #08845a; /* verde-600: 4,7:1 com texto branco */
+  --popover-foreground: #0a0a0b;
+  --primary: #087a52; /* 5,3:1 com texto branco */
   --primary-foreground: #ffffff;
-  --secondary: #f4f4f5; /* zinc-100 */
+  --secondary: #e9e9e6;
   --secondary-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a; /* zinc-500 */
-  --accent: #f4f4f5;
+  --muted: #e9e9e6;
+  --muted-foreground: #52525b; /* zinc-600 */
+  --accent: #e9e9e6;
   --accent-foreground: #18181b;
   --destructive: #dc2626; /* red-600 */
-  --border: #e4e4e7; /* zinc-200 */
-  --input: #e4e4e7;
-  --ring: #12a06a; /* verde-500 */
-  --income: #15803d; /* green-700 */
-  --expense: #e11d48; /* rose-600 */
+  --border: rgb(0 0 0 / 0.08);
+  --input: rgb(0 0 0 / 0.12);
+  --ring: #087a52;
+  --income: #047857; /* emerald-700 */
+  --expense: #be123c; /* rose-700 */
   --warning: #b45309; /* amber-700 */
+  --glass: rgb(255 255 255 / 0.72);
+  --glass-2: #ffffff;
+  --dim: #a1a1aa; /* série secundária dos gráficos (despesas no Receitas x despesas) */
+  --primary-2: #4d7c0f;
+  --glass-b: rgb(0 0 0 / 0.07);
+  --glass-hi: #ffffff;
+  --glass-shadow: 0 18px 40px -28px rgb(0 0 0 / 0.35);
+  --aura: radial-gradient(40% 28% at 15% 0%, rgb(61 220 151 / 0.12), transparent 70%);
+  --duo-o: 0.16;
   --chart-1: #12a06a;
   --chart-2: #0ea5e9;
   --chart-3: #8b5cf6;
@@ -129,41 +218,50 @@
   --idx-ipca: #1baf7a;
   --idx-poupanca: #eda100;
   --idx-dolar: #e87ba4;
-  --radius: 0.625rem;
-  --sidebar: #ffffff;
+  --radius: 0.75rem; /* botões 12px, cards (2xl) ~22px */
+  --sidebar: transparent;
   --sidebar-foreground: #3f3f46; /* zinc-700 */
-  --sidebar-primary: #08845a;
+  --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #edfaf3; /* verde-50 */
-  --sidebar-accent-foreground: #08845a;
-  --sidebar-border: #e4e4e7;
-  --sidebar-ring: #12a06a;
+  --sidebar-accent: rgb(0 0 0 / 0.05); /* item ativo: vidro neutro; só o ícone ganha a cor */
+  --sidebar-accent-foreground: #0a0a0b;
+  --sidebar-border: rgb(0 0 0 / 0.07);
+  --sidebar-ring: var(--primary);
 }
 
 :root {
   @variant dark {
-    --background: #09090b; /* zinc-950 */
-    --foreground: #fafafa;
-    --card: #18181b; /* zinc-900 */
-    --card-foreground: #fafafa;
-    --popover: #18181b;
-    --popover-foreground: #fafafa;
-    --primary: #36bc84; /* verde-400 */
-    --primary-foreground: #03261c; /* verde-950 */
-    --secondary: #27272a; /* zinc-800 */
-    --secondary-foreground: #fafafa;
-    --muted: #27272a;
+    --background: #09090a;
+    --foreground: #f4f4f5;
+    --card: #121213; /* o vidro sobre o grafite, opaco */
+    --card-foreground: #f4f4f5;
+    --popover: #141416;
+    --popover-foreground: #f4f4f5;
+    --primary: #3ddc97; /* verde fluxo como luz */
+    --primary-foreground: #04150e;
+    --secondary: #1c1c1f;
+    --secondary-foreground: #f4f4f5;
+    --muted: #1c1c1f;
     --muted-foreground: #a1a1aa; /* zinc-400 */
-    --accent: #27272a;
-    --accent-foreground: #fafafa;
+    --accent: #1c1c1f;
+    --accent-foreground: #f4f4f5;
     --destructive: #ef4444; /* red-500 */
-    --border: #27272a;
-    --input: #3f3f46; /* zinc-700 */
-    --ring: #36bc84;
+    --border: rgb(255 255 255 / 0.08);
+    --input: rgb(255 255 255 / 0.11);
+    --ring: #3ddc97;
     --income: #4ade80; /* green-400 */
     --expense: #fb7185; /* rose-400 */
     --warning: #fbbf24; /* amber-400 */
-    --chart-1: #36bc84;
+    --glass: rgb(255 255 255 / 0.035);
+    --glass-2: rgb(255 255 255 / 0.065);
+    --dim: #52525b;
+    --primary-2: #a3e635;
+    --glass-b: rgb(255 255 255 / 0.08);
+    --glass-hi: rgb(255 255 255 / 0.09);
+    --glass-shadow: 0 24px 60px -30px rgb(0 0 0 / 0.8);
+    --aura: radial-gradient(45% 26% at 22% -4%, rgb(255 255 255 / 0.07), transparent 70%), radial-gradient(28% 28% at 92% 26%, rgb(61 220 151 / 0.06), transparent 70%);
+    --duo-o: 0.22;
+    --chart-1: #3ddc97;
     --chart-2: #38bdf8;
     --chart-3: #a78bfa;
     --chart-4: #fbbf24;
@@ -184,14 +282,14 @@
     --idx-ipca: #199e70;
     --idx-poupanca: #c98500;
     --idx-dolar: #d55181;
-    --sidebar: #09090b;
+    --sidebar: transparent;
     --sidebar-foreground: #d4d4d8; /* zinc-300 */
-    --sidebar-primary: #36bc84;
-    --sidebar-primary-foreground: #03261c;
-    --sidebar-accent: #03261c; /* verde-950 */
-    --sidebar-accent-foreground: #6fd3a6; /* verde-300 */
-    --sidebar-border: #27272a;
-    --sidebar-ring: #36bc84;
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: #04150e;
+    --sidebar-accent: rgb(255 255 255 / 0.06);
+    --sidebar-accent-foreground: #f4f4f5;
+    --sidebar-border: rgb(255 255 255 / 0.07);
+    --sidebar-ring: var(--primary);
   }
 }
 /* Fundo "Cinza": o tema escuro acima com superfícies mais claras (vence o bloco escuro por especificidade) */
@@ -210,7 +308,8 @@
   --accent-foreground: #fafafa;
   --border: #3d3d43;
   --input: #55555c;
-  --sidebar: #1c1c1f;
+  --glass: rgb(255 255 255 / 0.05);
+  --sidebar: transparent;
   --sidebar-foreground: #d4d4d8;
   --sidebar-border: #34343a;
 }
@@ -242,9 +341,24 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* aura: luz suave no topo, fixa atrás de tudo; o vidro dos cards deixa passar */
+    background-image: var(--aura);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+  }
+  /* Ícones (components/icons.tsx): camada duotone no tom do próprio ícone */
+  .icon .duo {
+    fill-opacity: var(--duo-o, 0.22);
+  }
+  .icon .su {
+    stroke-opacity: 0.5;
   }
   html {
     @apply font-sans;
+  }
+  /* Títulos (página, card, modal, painel) em Funnel Display; h3 fica na Geist: é o texto de linhas de lista */
+  :where(h1, h2) {
+    font-family: var(--font-heading);
   }
   /* Tudo que é clicável mostra a mãozinha (o Tailwind 4 deixa botões com o cursor padrão) */
   :where(button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="switch"], [role="checkbox"], [role="radio"], summary, label[for], select, input[type="checkbox"], input[type="radio"], input[type="color"], input[type="file"]):not(:disabled, [aria-disabled="true"], [data-disabled]) {
@@ -369,20 +483,33 @@ html[data-busy] :is([data-slot="sheet-content"], [data-slot="dialog-content"]) :
 }
 
 /* Movimento (DESIGN.md): 150ms em hover/press, 220ms em página/sheet/marcador, onda do logo 1,4s */
+/* Blur Fade: cada seção da página sobe 12px saindo do desfoque, em cascata de 50ms */
 @keyframes page-enter {
   from {
     opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    transform: translateY(12px);
+    filter: blur(6px);
   }
 }
 /* backwards, não both: um transform que fica preso depois da animação faria o position: fixed de dentro
    (logo de carregamento) se posicionar pelo conteúdo, não pela tela */
-.page-enter {
-  animation: page-enter 220ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+.page-enter > * > * {
+  animation: page-enter 420ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.page-enter > * > :nth-child(2) {
+  animation-delay: 50ms;
+}
+.page-enter > * > :nth-child(3) {
+  animation-delay: 100ms;
+}
+.page-enter > * > :nth-child(4) {
+  animation-delay: 150ms;
+}
+.page-enter > * > :nth-child(5) {
+  animation-delay: 200ms;
+}
+.page-enter > * > :nth-child(n + 6) {
+  animation-delay: 250ms;
 }
 
 /* Séries do gráfico de Evolução: reveladas da esquerda para a direita por recorte. `backwards` aplica o recorte já no
@@ -417,19 +544,316 @@ html[data-busy] :is([data-slot="sheet-content"], [data-slot="dialog-content"]) :
   }
 }
 
-/* Login. As ondas do divisor são periódicas e têm o dobro do tamanho da faixa: andar 50% fecha o ciclo sem
-   emenda. A moeda e os cartões flutuam. Com menos movimento, tudo parado. */
-@keyframes wave-drift-y {
-  to {
-    transform: translateY(-50%);
+/* Contorno de luz do hero (fixo): a borda pega a luz verde no canto do valor, apaga ao longo do card e termina
+   num violeta leve, a cor do fim da linha do gráfico */
+.rim::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    155deg,
+    rgb(61 220 151 / 0.5),
+    rgb(255 255 255 / 0.14) 22%,
+    rgb(255 255 255 / 0.05) 55%,
+    rgb(167 139 250 / 0.28)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+/* Controle segmentado do canvas (abas, período): trilho de vidro; o item ativo é vidro mais claro com sombra */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1px solid var(--glass-b);
+  background: var(--glass);
+}
+.seg > * {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 500;
+  transition:
+    background 200ms,
+    color 200ms;
+}
+.seg > :hover {
+  color: var(--foreground);
+}
+.seg > :is([aria-current="page"], [aria-current="true"], [aria-pressed="true"], [aria-selected="true"]) {
+  background: var(--glass-2);
+  color: var(--foreground);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-b),
+    0 4px 14px -6px rgb(0 0 0 / 0.35);
+}
+/* Selo pequeno do canvas (parcela, manual, pendente): vidro, mono 11px. .tag-ai = sugestão da IA, no tom primário.
+   Na camada de componentes para que utilitários de cor (text-warning, bg-income/10…) consigam tingir o selo. */
+@layer components {
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 7px;
+    border: 1px solid var(--glass-b);
+    background: var(--glass-2);
+    color: var(--muted-foreground);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .tag-ai {
+    border-color: transparent;
+    background: color-mix(in oklab, var(--primary) 14%, transparent);
+    color: var(--primary);
   }
 }
-.wave-drift-y {
-  animation: wave-drift-y 18s linear infinite;
+/* Ponto "ao vivo" da sincronização: pulso que se espalha a partir do ponto */
+.live-dot {
+  position: relative;
+  box-shadow: 0 0 10px currentColor;
+  color: var(--income);
 }
-.wave-slow {
-  animation-duration: 29s;
-  animation-direction: reverse;
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: fx-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes fx-ping {
+  75%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+/* Botão central da tab bar: gema verde com anel na cor do fundo, saltando da barra */
+.fab {
+  background: linear-gradient(160deg, color-mix(in oklab, var(--primary) 80%, white), var(--primary) 55%, color-mix(in oklab, var(--primary) 70%, black));
+  box-shadow:
+    0 14px 30px -8px var(--primary),
+    0 0 0 6px var(--background),
+    inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+/* Barra inferior do celular em vidro líquido, no jeito do Liquid Glass do iOS 26 (o GlassView do Expo): vidro claro
+   e pouco desfocado, que deixa o conteúdo passar com cor; brilho especular na borda (mais forte no alto à esquerda,
+   como luz batendo na lente) e reflexo interno que dá espessura. O item ativo é uma lente mais clara que desliza;
+   o "+" é o mesmo vidro tingido de verde. Tudo em CSS, também no iPhone como PWA. */
+.tabbar,
+.fab.fab-round {
+  --lg-edge: rgb(255 255 255 / 0.85);
+  --lg-edge-soft: rgb(255 255 255 / 0.22);
+  --lg-depth: rgb(255 255 255 / 0.5);
+  --lg-shadow: rgb(0 0 0 / 0.22);
+  position: relative;
+  -webkit-backdrop-filter: blur(14px) saturate(190%) brightness(1.06);
+  backdrop-filter: blur(14px) saturate(190%) brightness(1.06);
+}
+:root:where(.dark, .dim) :is(.tabbar, .fab.fab-round) {
+  --lg-edge: rgb(255 255 255 / 0.5);
+  --lg-edge-soft: rgb(255 255 255 / 0.1);
+  --lg-depth: rgb(255 255 255 / 0.14);
+  --lg-shadow: rgb(0 0 0 / 0.55);
+  -webkit-backdrop-filter: blur(14px) saturate(170%) brightness(0.92);
+  backdrop-filter: blur(14px) saturate(170%) brightness(0.92);
+}
+.tabbar {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.12), transparent 55%),
+    color-mix(in oklab, var(--background) 62%, transparent);
+  box-shadow:
+    inset 0 0 0 0.5px var(--lg-edge-soft),
+    inset 0 -10px 18px -14px var(--lg-depth),
+    inset 0 8px 16px -12px var(--lg-depth),
+    0 10px 30px -10px var(--lg-shadow),
+    0 2px 6px -2px var(--lg-shadow);
+}
+/* contorno especular: uma borda de 1px pintada por gradiente (luz no alto à esquerda, reflexo menor embaixo à direita) */
+.tabbar::before,
+.fab.fab-round::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    125deg,
+    var(--lg-edge),
+    var(--lg-edge-soft) 26%,
+    transparent 46%,
+    transparent 62%,
+    var(--lg-edge-soft) 82%,
+    var(--lg-edge)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+/* lente do item ativo: vidro mais claro que a barra, com o próprio brilho */
+.tabbar-on {
+  background: color-mix(in oklab, var(--foreground) 7%, transparent);
+  box-shadow:
+    inset 0 1px 0.5px -0.5px var(--lg-edge),
+    inset 0 -1px 0.5px -0.5px var(--lg-edge-soft),
+    inset 0 0 0 0.5px var(--lg-edge-soft),
+    0 4px 12px -6px var(--lg-shadow);
+}
+/* o "+": vidro tingido de verde (o tintColor do GlassView); o tom de baixo segura o contraste do ícone */
+.fab.fab-round {
+  background:
+    radial-gradient(120% 90% at 30% 15%, rgb(255 255 255 / 0.35), transparent 55%),
+    color-mix(in oklab, var(--primary) 82%, transparent);
+  box-shadow:
+    inset 0 -8px 14px -10px rgb(0 0 0 / 0.35),
+    0 12px 28px -10px color-mix(in oklab, var(--primary) 70%, transparent),
+    0 2px 6px -2px var(--lg-shadow);
+}
+/* Hero: grafite escuro com brilho verde e trama de pontos, nos dois temas */
+.hero {
+  /* o hero é escuro nos dois temas: dentro dele valem os tokens do Grafite escuro (o verde é o do Grafite,
+     não a cor de destaque escolhida, que no tema claro fica escura demais sobre o grafite) */
+  --foreground: #f4f4f5;
+  --card: #18181b;
+  --card-foreground: #f4f4f5;
+  --popover: #18181b;
+  --popover-foreground: #f4f4f5;
+  --primary: #3ddc97;
+  --primary-foreground: #04150e;
+  --muted: rgb(255 255 255 / 0.08);
+  --muted-foreground: #a1a1aa;
+  --border: rgb(255 255 255 / 0.12);
+  /* o hero é sempre escuro: índices da Evolução nos tons do tema escuro */
+  --idx-cdi: #3987e5;
+  --idx-ibov: #d95926;
+  --idx-ipca: #199e70;
+  --idx-poupanca: #c98500;
+  --idx-dolar: #d55181;
+  --income: #4ade80;
+  --expense: #fb7185;
+  --duo-o: 0.22;
+  --primary-2: #a3e635;
+  --glass: rgb(255 255 255 / 0.08);
+  --glass-2: rgb(255 255 255 / 0.12);
+  --glass-b: rgb(255 255 255 / 0.12);
+  --glass-hi: rgb(255 255 255 / 0.14);
+  --background: #0b0b0c;
+  color-scheme: dark;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #f4f4f5;
+  background:
+    radial-gradient(110% 90% at 0% 0%, rgb(61 220 151 / 0.22), transparent 55%),
+    linear-gradient(160deg, #1b1c1f, #0c0d0f);
+  box-shadow:
+    0 30px 80px -34px rgb(61 220 151 / 0.2),
+    inset 0 1px 0 rgb(255 255 255 / 0.16);
+}
+/* Hero do Início: o mesmo grafite escuro. A cor só onde há conteúdo: verde atrás do valor, violeta atrás do ponto
+   final do gráfico (a ponta da linha); o resto do card fica grafite, sem manchas nos cantos */
+.hero-vivid {
+  background:
+    radial-gradient(48% 55% at 6% 0%, rgb(61 220 151 / 0.2), transparent 70%),
+    radial-gradient(28% 40% at 96% 42%, rgb(139 92 246 / 0.16), transparent 70%),
+    linear-gradient(160deg, #1b1c1f, #0c0d0f);
+  box-shadow:
+    0 34px 90px -40px rgb(61 220 151 / 0.3),
+    0 24px 70px -44px rgb(139 92 246 / 0.35);
+}
+/* selo e vidro dentro do hero: branco translúcido, como no canvas */
+.hero .tag {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 99px;
+  border-color: rgb(255 255 255 / 0.18);
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.hero .tag-up {
+  border-color: color-mix(in oklab, var(--income) 40%, transparent);
+  background: color-mix(in oklab, var(--income) 16%, transparent);
+  color: var(--income);
+}
+.hero .tag-down {
+  border-color: color-mix(in oklab, var(--expense) 40%, transparent);
+  background: color-mix(in oklab, var(--expense) 16%, transparent);
+  color: var(--expense);
+}
+.hero .glass-in {
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.1);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+/* o hero é escuro também no tema claro: o ícone fica na cor cheia, sem o escurecimento do papel claro */
+.hero .cat-icon {
+  color: var(--c);
+}
+/* tooltip dentro do hero: o popover escuro some sobre o grafite; vira o mesmo vidro branco dos cartões do hero */
+.hero .tooltip-glass {
+  background: rgb(255 255 255 / 0.1);
+  border-color: rgb(255 255 255 / 0.18);
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgb(255 255 255 / 0.16) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+  /* a trama fica atrás do título e do valor e some antes do gráfico, para não se misturar com a linha e a grade */
+  -webkit-mask-image: radial-gradient(75% 34% at 0% 0%, #000 30%, transparent 100%);
+  mask-image: radial-gradient(75% 34% at 0% 0%, #000 30%, transparent 100%);
+}
+
+/* Login. A moeda e os cartões flutuam sobre o fundo da página; com menos movimento, tudo parado.
+   Botão Entrar: o verde aceso com luz fina no topo e uma sombra curta abaixo, sem a nuvem verde do btn-acc
+   (fora de camada, vence o utilitário do variant padrão) */
+.btn-login {
+  height: 48px;
+  border-radius: 14px;
+  background-image: linear-gradient(180deg, color-mix(in oklab, var(--primary) 86%, white), var(--primary) 65%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    inset 0 -1px 0 rgb(0 0 0 / 0.14),
+    0 1px 2px rgb(0 0 0 / 0.25),
+    0 14px 26px -18px var(--primary);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 /* A moeda da ilustração enche ao abrir (o nível sobe) e a meta enche junto; dentro dela as ondas correm
    (desenho de 2 ciclos de 200 unidades: andar 200 fecha o loop) */

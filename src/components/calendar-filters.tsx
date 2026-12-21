@@ -1,7 +1,8 @@
 "use client"
 
+import { Tip } from "@/components/ui/tooltip"
 import { accountGroups } from "@/components/account-avatar"
-import { Check, ChevronDown, ChevronRight, ListFilter } from "lucide-react"
+import { Check, ChevronDown, ChevronRight, ListFilter } from "@/components/icons"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
 import { FormSelect } from "@/components/form-select"
@@ -38,7 +39,9 @@ export function AccountFilter({ accounts, value }: { accounts: Parameters<typeof
       onValueChange={(v) => set({ conta: v || undefined })}
       emptyLabel="Todas as contas"
       groups={accountGroups(accounts)}
-      className="w-52"
+      size="sm"
+      // mesmo vidro e altura do botão "Todas as categorias" ao lado (outline, 32px)
+      className="w-52 border-(--glass-b) bg-(--glass-2) shadow-[inset_0_1px_0_var(--glass-hi)] data-[size=sm]:h-8 dark:bg-(--glass-2)"
     />
   )
 }
@@ -119,6 +122,7 @@ export function CategoryFilter({ tree, selected, name }: { tree: Cat[]; selected
             return (
               <li key={c.id}>
                 <div className="flex items-center gap-1 rounded-md hover:bg-muted/60">
+                  <Tip label={open ? "Recolher subcategorias" : "Mostrar subcategorias"}>
                   <button
                     type="button"
                     aria-label={open ? `Recolher ${c.name}` : `Expandir ${c.name}`}
@@ -127,6 +131,7 @@ export function CategoryFilter({ tree, selected, name }: { tree: Cat[]; selected
                   >
                     <ChevronRight className={cn("size-4 transition-transform", open && "rotate-90")} />
                   </button>
+                  </Tip>
                   <button type="button" role="checkbox" aria-checked={st === "all" ? true : st === "some" ? "mixed" : false} onClick={() => toggleParent(c)} className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md pr-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <Box state={st} color={c.color} />
                     <span className="truncate font-medium">{c.name}</span>

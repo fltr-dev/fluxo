@@ -1,6 +1,7 @@
 "use client"
 
-import { Archive, ArchiveRestore, MoreHorizontal, Pencil, PenSquare, Search, Trash2 } from "lucide-react"
+import { Tip } from "@/components/ui/tooltip"
+import { Archive, ArchiveRestore, MoreHorizontal, Pencil, PenSquare, Search, Trash2 } from "@/components/icons"
 import { useMemo, useState, useTransition } from "react"
 import { archiveConversationAction, deleteConversationAction, renameConversationAction } from "@/app/(app)/cofy/actions"
 import { CofyAvatar } from "@/components/cofy-mascot"
@@ -71,9 +72,11 @@ export function ConversationList({ active, archived, activeId, demo, onNew, onSe
             </button>
             {!demo && (
               <DropdownMenu>
-                <DropdownMenuTrigger render={<button type="button" aria-label={`Opções de ${r.title}`} className="absolute top-1/2 right-1 grid size-7 -translate-y-1/2 place-items-center rounded-md text-muted-foreground opacity-0 outline-none group-hover:opacity-100 hover:bg-background focus-visible:opacity-100 aria-expanded:opacity-100 max-md:opacity-100" />}>
-                  <MoreHorizontal className="size-4" />
-                </DropdownMenuTrigger>
+                <Tip label="Opções da conversa">
+                  <DropdownMenuTrigger render={<button type="button" aria-label={`Opções de ${r.title}`} className="absolute top-1/2 right-1 grid size-7 -translate-y-1/2 place-items-center rounded-md text-muted-foreground opacity-0 outline-none group-hover:opacity-100 hover:bg-background focus-visible:opacity-100 aria-expanded:opacity-100 max-md:opacity-100" />}>
+                    <MoreHorizontal className="size-4" />
+                  </DropdownMenuTrigger>
+                </Tip>
                 <DropdownMenuContent align="end" className="w-44">
                   <DropdownMenuItem onClick={() => setRenaming(r.id)}><Pencil /> Renomear</DropdownMenuItem>
                   <DropdownMenuItem onClick={() => start(() => void archiveConversationAction(r.id, !r.archived))}>{r.archived ? <ArchiveRestore /> : <Archive />} {r.archived ? "Desarquivar" : "Arquivar"}</DropdownMenuItem>

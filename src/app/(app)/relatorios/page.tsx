@@ -1,12 +1,14 @@
-import { ChartColumn, ChevronRight, Download, Landmark, Tags, TrendingUp } from "lucide-react"
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChartColumn, ChevronRight, Download, Landmark, Tags, TrendingUp, Wallet } from "@/components/icons"
 import Link from "next/link"
-import { Bar, Delta, Empty, Money, PageTitle, hide } from "@/components/bits"
+import { CardHead } from "@/app/(app)/investimentos/shared"
+import { Bar, Delta, Empty, IconCircle, Money, PageTitle, hide } from "@/components/bits"
+import { categoryIcon } from "@/components/category-icon"
 import { CompareBars, IncomeExpenseChart, NetWorthChart, StackedCategoryChart } from "@/components/charts"
 import { Filters } from "@/components/filters"
 import { buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
 import { addMonths, monthCount, monthEnd, monthOf, monthStart, monthsInRange, previousPeriod, samePeriodLastYear } from "@/lib/domain/dates"
-import { brl, delta, signedPct } from "@/lib/format"
+import { brl, delta } from "@/lib/format"
 import { byCategory, categoryTree, listAccounts, monthlyByCategory, monthlyTotals, netWorth, parseFilters, totals, withParams, type SearchParams } from "@/lib/queries"
 import { cn } from "@/lib/utils"
 
@@ -19,19 +21,21 @@ const TABS = [
 const REFS = { anterior: "Período anterior", media: "Média de 6 meses", ano: "Ano anterior" } as const
 const TYPE_LABEL = { CHECKING: "Corrente", CREDIT_CARD: "Cartão · fatura aberta", SAVINGS_INVESTMENT: "Investimento", CASH: "Dinheiro" }
 
-function LinkTabs({ items, sp, param }: { items: readonly (readonly [string, string, React.ComponentType<{ className?: string }>?])[]; sp: SearchParams; param: string }) {
+// Ícone da categoria no quadrado de vidro colorido (o mesmo das listas do Início)
+const CatIcon = ({ name, icon, color }: { name?: string | null; icon?: string | null; color: string }) => (
+  <IconCircle icon={categoryIcon(name, icon)} color={color} className="size-8 rounded-[10px] [&_svg]:size-4" />
+)
+
+function LinkTabs({ items, sp, param, label }: { items: readonly (readonly [string, string, React.ComponentType<{ className?: string }>?])[]; sp: SearchParams; param: string; label: string }) {
   const current = typeof sp[param] === "string" ? sp[param] : items[0][0]
   return (
-    <nav className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-lg bg-muted p-[3px]" aria-label="Seções">
+    <nav className="seg max-w-full justify-self-start overflow-x-auto" aria-label={label}>
       {items.map(([key, label, Icon]) => (
         <Link
           key={key}
           href={withParams(sp, { [param]: key === items[0][0] ? undefined : key })}
           aria-current={current === key ? "page" : undefined}
-          className={cn(
-            "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted-foreground hover:text-foreground",
-            current === key && "bg-card text-foreground shadow-sm",
-          )}
+          className="shrink-0 gap-1.5 whitespace-nowrap"
         >
           {Icon && <Icon className="size-4" />}
           {label}
@@ -59,7 +63,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/relatori
       <Filters f={f} sp={sp}>
         {tab !== "comparativos" && <input type="hidden" name="aba" value={tab} />}
       </Filters>
-      <LinkTabs items={TABS} sp={sp} param="aba" />
+      <LinkTabs items={TABS} sp={sp} param="aba" label="Seções" />
       {tab === "comparativos" && <Comparisons sp={sp} />}
       {tab === "evolucao" && <Evolution sp={sp} />}
       {tab === "categorias" && <Categories sp={sp} />}
@@ -79,13 +83,13 @@ async function Comparisons({ sp }: { sp: SearchParams }) {
   const expense = { ...f, kind: "EXPENSE" as const }
   const [cur, base, cats, refCats] = await Promise.all([totals(f), totals(f, refPeriod), byCategory(expense), byCategory({ ...expense, ...refPeriod })])
   const refBy = new Map(refCats.map((c) => [c.id, c.total * scale]))
-  const rows = cats.map((c) => ({ name: c.name ?? "A categorizar", color: c.color ?? "#a1a1aa", cur: c.total, prev: refBy.get(c.id) ?? 0 }))
+  const rows = cats.map((c) => ({ name: c.name ?? "A categorizar", icon: c.icon, color: c.color ?? "#a1a1aa", cur: c.total, prev: refBy.get(c.id) ?? 0 }))
   const refIncome = base.income * scale
   const refExpense = base.expense * scale
   const summary = [
-    { label: "Receitas", cur: cur.income, ref: refIncome, upIsGood: true },
-    { label: "Despesas", cur: cur.expense, ref: refExpense, upIsGood: false },
-    { label: "Saldo", cur: cur.income - cur.expense, ref: refIncome - refExpense, upIsGood: true },
+    { label: "Receitas", icon: ArrowDownLeft, color: "var(--income)", cur: cur.income, ref: refIncome, upIsGood: true },
+    { label: "Despesas", icon: ArrowUpRight, color: "var(--expense)", cur: cur.expense, ref: refExpense, upIsGood: false },
+    { label: "Saldo", icon: Wallet, color: "#0ea5e9", cur: cur.income - cur.expense, ref: refIncome - refExpense, upIsGood: true, signed: true },
   ]
   const refLabel = REFS[ref]
 
@@ -93,40 +97,38 @@ async function Comparisons({ sp }: { sp: SearchParams }) {
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm text-muted-foreground">Comparar com</span>
-        <LinkTabs items={Object.entries(REFS).map(([k, l]) => [k, l] as const)} sp={sp} param="ref" />
+        <LinkTabs items={Object.entries(REFS).map(([k, l]) => [k, l] as const)} sp={sp} param="ref" label="Comparar com" />
       </div>
 
-      <Card className="grid gap-0 py-0 sm:grid-cols-3">
-        {summary.map((s, i) => (
-          <div key={s.label} className={cn("grid gap-1 px-5 py-4", i > 0 && "border-t sm:border-t-0 sm:border-l")}>
-            <span className="text-sm font-medium text-muted-foreground">{s.label}</span>
-            <span className="text-xl font-semibold tracking-tight tabular-nums">{hide(brl(s.cur))}</span>
-            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Delta value={delta(s.cur, s.ref)} upIsGood={s.upIsGood} />
-              vs <span className="tabular-nums">{hide(brl(s.ref))}</span>
+      {/* faixa de resumo do Grafite (a mesma da carteira): ícone, rótulo mono, valor e a variação em selo */}
+      <section aria-label="Resumo do período" className="glass grid grid-cols-2 overflow-hidden rounded-[22px] sm:grid-cols-3">
+        {summary.map((s) => (
+          <div key={s.label} className={cn("grid content-start gap-2.5 px-4 py-[18px] shadow-[-1px_0_0_var(--glass-b),0_-1px_0_var(--glass-b)] sm:px-5", s.signed && "max-sm:col-span-2")}>
+            <span className="flex items-center gap-2.5">
+              <IconCircle icon={s.icon} color={s.color} className="size-[34px] rounded-[10px]" />
+              <span className="font-mono text-[10.5px] leading-[14px] font-medium tracking-[0.09em] text-muted-foreground uppercase">{s.label}</span>
+            </span>
+            <span className={cn("num text-xl font-semibold tracking-[-0.03em] sm:text-[23px]", s.signed && (s.cur >= 0 ? "text-income" : "text-expense"))}>{hide(brl(s.cur))}</span>
+            <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+              <Delta value={delta(s.cur, s.ref)} upIsGood={s.upIsGood} tag />
+              vs <span className="num">{hide(brl(s.ref))}</span>
             </span>
           </div>
         ))}
-      </Card>
+      </section>
 
-      <Card>
-        <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="font-semibold">Despesas por categoria</CardTitle>
-          <div className="flex gap-4 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-foreground" />Período (cor da categoria)</span>
-            <span className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-border" />{refLabel}</span>
-          </div>
-        </CardHeader>
-        <CardContent>{rows.length ? <CompareBars data={rows.slice(0, 8)} refLabel={refLabel} /> : <Empty>Sem despesas no período.</Empty>}</CardContent>
+      <Card className="gap-4 p-[22px]">
+        <CardHead icon={ChartColumn} title="Despesas por Categoria" description={`Período em cor, ${refLabel.toLowerCase()} em cinza`} />
+        {rows.length ? <CompareBars data={rows.slice(0, 8)} refLabel={refLabel} /> : <Empty>Sem despesas no período.</Empty>}
       </Card>
 
       {rows.length > 0 && (
         <Card className="py-0">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-sm">
-              <thead className="text-muted-foreground">
+              <thead className="text-xs text-muted-foreground">
                 <tr className="border-b">
-                  <th className="h-10 px-5 text-left font-medium">Categoria</th>
+                  <th className="h-[42px] px-5 text-left font-medium">Categoria</th>
                   <th className="px-3 text-right font-medium">Período</th>
                   <th className="px-3 text-right font-medium">{refLabel}</th>
                   <th className="px-3 text-right font-medium">Diferença</th>
@@ -138,15 +140,11 @@ async function Comparisons({ sp }: { sp: SearchParams }) {
                   const d = delta(r.cur, r.prev)
                   return (
                     <tr key={r.name} className="border-b last:border-0">
-                      <td className="h-12 px-5"><span className="flex items-center gap-2 font-medium"><span className="size-2.5 rounded-sm" style={{ background: r.color }} />{r.name}</span></td>
-                      <td className="px-3 text-right font-medium tabular-nums">{hide(brl(r.cur))}</td>
-                      <td className="px-3 text-right text-muted-foreground tabular-nums">{hide(brl(r.prev))}</td>
-                      <td className={cn("px-3 text-right tabular-nums", r.cur > r.prev ? "text-expense" : "text-income")}>{hide(r.cur === r.prev ? "—" : `${r.cur > r.prev ? "+" : "−"}${brl(Math.abs(r.cur - r.prev))}`)}</td>
-                      <td className="px-5 text-right">
-                        <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", d == null ? "bg-muted text-muted-foreground" : d > 0 ? "bg-rose-500/10 text-expense" : "bg-income/10 text-income")}>
-                          {d == null ? "novo" : signedPct(d)}
-                        </span>
-                      </td>
+                      <td className="h-14 px-5"><span className="flex items-center gap-3 font-medium"><CatIcon name={r.name} icon={r.icon} color={r.color} />{r.name}</span></td>
+                      <td className="num px-3 text-right font-semibold">{hide(brl(r.cur))}</td>
+                      <td className="num px-3 text-right text-muted-foreground">{hide(brl(r.prev))}</td>
+                      <td className={cn("num px-3 text-right", r.cur === r.prev ? "text-muted-foreground" : r.cur > r.prev ? "text-expense" : "text-income")}>{hide(r.cur === r.prev ? "—" : `${r.cur > r.prev ? "+" : "−"}${brl(Math.abs(r.cur - r.prev))}`)}</td>
+                      <td className="px-5 text-right">{d == null ? <span className="tag">novo</span> : <Delta value={d} upIsGood={false} tag />}</td>
                     </tr>
                   )
                 })}
@@ -192,19 +190,13 @@ async function Evolution({ sp }: { sp: SearchParams }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Card className="lg:col-span-2">
-        <CardHeader>
-          <CardTitle className="font-semibold">{kind} por categoria, mês a mês</CardTitle>
-        </CardHeader>
-        <CardContent><StackedCategoryChart data={stacked} series={series2} /></CardContent>
+      <Card className="gap-4 p-[22px] lg:col-span-2">
+        <CardHead icon={ChartColumn} title={`${kind} por Categoria, Mês a Mês`} description="As 6 maiores categorias; toque na legenda para tirar uma da pilha" />
+        <StackedCategoryChart data={stacked} series={series2} />
       </Card>
-      <Card className="lg:col-span-2">
-        <CardHeader>
-          <CardTitle className="font-semibold">Receitas x despesas</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <IncomeExpenseChart height={260} data={months.map((m) => ({ month: m, income: monthly.get(m)?.income ?? 0, expense: monthly.get(m)?.expense ?? 0 }))} />
-        </CardContent>
+      <Card className="gap-4 p-[22px] lg:col-span-2">
+        <CardHead icon={ArrowLeftRight} title="Receitas x Despesas" description="Quanto entrou e quanto saiu em cada mês" />
+        <IncomeExpenseChart height={260} data={months.map((m) => ({ month: m, income: monthly.get(m)?.income ?? 0, expense: monthly.get(m)?.expense ?? 0 }))} />
       </Card>
     </div>
   )
@@ -221,20 +213,19 @@ async function Categories({ sp }: { sp: SearchParams }) {
   const kind = f.kind === "INCOME" ? "Receitas" : "Despesas"
 
   return (
-    <Card>
-      <CardHeader className="grid gap-2">
-        <nav className="flex items-center gap-1.5 text-sm text-muted-foreground" aria-label="Detalhamento">
-          <Link href={withParams(sp, { categoria: undefined })} className={cn(parent ? "hover:text-foreground" : "font-medium text-foreground")}>{kind}</Link>
-          {parent && (
-            <>
-              <ChevronRight className="size-3.5" />
-              <span className="flex items-center gap-1.5 font-medium text-foreground"><span className="size-2.5 rounded-sm" style={{ background: parent.color }} />{parent.name}</span>
-            </>
-          )}
-        </nav>
-        <CardTitle className="font-semibold"><span className="tabular-nums">{hide(brl(total))}</span> no período</CardTitle>
-      </CardHeader>
-      <CardContent className="grid gap-1">
+    <Card className="gap-4 p-[22px]">
+      <div className="grid gap-3">
+        {/* trilha só ao detalhar uma categoria: volta para o total de despesas (ou receitas) */}
+        {parent && (
+          <nav className="flex items-center gap-1.5 text-sm text-muted-foreground" aria-label="Detalhamento">
+            <Link href={withParams(sp, { categoria: undefined })} className="hover:text-foreground">{kind}</Link>
+            <ChevronRight className="size-3.5" />
+            <span className="font-medium text-foreground">{parent.name}</span>
+          </nav>
+        )}
+        <CardHead icon={Tags} title={parent ? parent.name : `${kind} por Categoria`} description={<><span className="num">{hide(brl(total))}</span> no período</>} />
+      </div>
+      <div className="grid gap-1">
         {cats.length === 0 && <Empty>Sem lançamentos no período.</Empty>}
         {cats.map((c) => {
           const href = !c.id
@@ -243,20 +234,23 @@ async function Categories({ sp }: { sp: SearchParams }) {
               ? `/transacoes${withParams(sp, { categoria: c.id, aba: undefined })}`
               : withParams(sp, { categoria: c.id })
           return (
-            <Link key={c.id ?? "none"} href={href} className="-mx-2 grid gap-2 rounded-lg px-2 py-2.5 hover:bg-muted/60">
-              <span className="flex items-center justify-between gap-3 text-sm">
-                <span className="flex items-center gap-2 font-medium"><span className="size-2.5 rounded-sm" style={{ background: c.color ?? "#a1a1aa" }} />{c.name ?? "A categorizar"}</span>
-                <span className="flex items-center gap-3 tabular-nums">
-                  <span className="font-semibold">{hide(brl(c.total))}</span>
-                  <span className="w-12 text-right text-xs text-muted-foreground">{total ? Math.round((c.total / total) * 100) : 0}%</span>
-                  <ChevronRight className="size-4 text-muted-foreground" />
+            <Link key={c.id ?? "none"} href={href} className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-foreground/5">
+              <CatIcon name={c.name} icon={c.icon} color={c.color ?? "#a1a1aa"} />
+              <span className="grid min-w-0 flex-1 gap-2">
+                <span className="flex items-center justify-between gap-3 text-sm">
+                  <span className="truncate font-medium">{c.name ?? "A categorizar"}</span>
+                  <span className="flex items-center gap-3">
+                    <span className="num font-semibold">{hide(brl(c.total))}</span>
+                    <span className="num w-10 text-right text-xs text-muted-foreground">{total ? Math.round((c.total / total) * 100) : 0}%</span>
+                  </span>
                 </span>
+                <Bar value={c.total / max} color={c.color ?? "#a1a1aa"} />
               </span>
-              <Bar value={c.total / max} color={c.color ?? "#a1a1aa"} className="h-1.5" />
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
             </Link>
           )
         })}
-      </CardContent>
+      </div>
     </Card>
   )
 }
@@ -272,25 +266,22 @@ async function NetWorthTab({ sp }: { sp: SearchParams }) {
 
   return (
     <div className="grid gap-4">
-      <Card>
-        <CardHeader className="flex flex-wrap items-start justify-between gap-3">
-          <div className="grid gap-1">
-            <CardTitle className="font-semibold">Patrimônio líquido</CardTitle>
-            <span className="text-xs text-muted-foreground">Contas + investimentos − fatura aberta dos cartões · últimos 12 meses</span>
+      {/* hero do Grafite, como o patrimônio do Início: escuro nos dois temas, com o valor em destaque */}
+      <section className="hero rim grid gap-4 rounded-[26px] px-5 pt-6 pb-[18px] md:px-[26px]" aria-label="Patrimônio Líquido">
+        <CardHead icon={Landmark} title="Patrimônio Líquido" description="Contas + investimentos − fatura aberta dos cartões · últimos 12 meses">
+          <div className="grid gap-1 sm:justify-items-end">
+            <span className="num text-[26px] leading-8 font-semibold tracking-[-0.04em]">{hide(brl(now))}</span>
+            {first ? <Delta value={delta(now, first)} tag /> : null}
           </div>
-          <div className="grid justify-items-end">
-            <span className="text-2xl font-semibold tracking-tight tabular-nums">{hide(brl(now))}</span>
-            {first ? <Delta value={delta(now, first)} /> : null}
-          </div>
-        </CardHeader>
-        <CardContent><NetWorthChart data={nw} /></CardContent>
-      </Card>
+        </CardHead>
+        <NetWorthChart data={nw} />
+      </section>
       <Card className="py-0">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-sm">
-            <thead className="text-muted-foreground">
+            <thead className="text-xs text-muted-foreground">
               <tr className="border-b">
-                <th className="h-10 px-5 text-left font-medium">Conta</th>
+                <th className="h-[42px] px-5 text-left font-medium">Conta</th>
                 <th className="px-3 text-left font-medium">Tipo</th>
                 <th className="px-3 text-right font-medium">Saldo</th>
                 <th className="px-5 text-right font-medium">Participação nos ativos</th>
@@ -299,13 +290,13 @@ async function NetWorthTab({ sp }: { sp: SearchParams }) {
             <tbody>
               {active.map((a) => (
                 <tr key={a.id} className="border-b last:border-0">
-                  <td className="h-12 px-5"><span className="grid"><span className="font-medium">{a.name}</span><span className="text-xs text-muted-foreground">{a.institution ?? "Manual"}</span></span></td>
-                  <td className="px-3"><span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{TYPE_LABEL[a.type]}</span></td>
-                  <td className="px-3 text-right font-medium"><Money value={a.balance} /></td>
+                  <td className="h-14 px-5"><span className="grid"><span className="font-medium">{a.name}</span><span className="text-xs text-muted-foreground">{a.institution ?? "Manual"}</span></span></td>
+                  <td className="px-3"><span className="tag">{TYPE_LABEL[a.type]}</span></td>
+                  <td className="px-3 text-right font-semibold"><Money value={a.balance} /></td>
                   <td className="px-5">
                     <span className="flex items-center justify-end gap-2">
-                      <Bar value={a.balance > 0 && assets ? a.balance / assets : 0} className="h-1.5 w-28" />
-                      <span className="w-10 text-right text-xs text-muted-foreground tabular-nums">{a.balance > 0 && assets ? `${Math.round((a.balance / assets) * 100)}%` : "—"}</span>
+                      <Bar value={a.balance > 0 && assets ? a.balance / assets : 0} className="w-28" />
+                      <span className="num w-10 text-right text-xs text-muted-foreground">{a.balance > 0 && assets ? `${Math.round((a.balance / assets) * 100)}%` : "—"}</span>
                     </span>
                   </td>
                 </tr>

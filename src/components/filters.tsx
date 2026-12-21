@@ -1,7 +1,7 @@
 import { accountGroups } from "@/components/account-avatar"
 import { CategoryFilter } from "@/components/calendar-filters"
 import { DateInput } from "@/components/date-input"
-import { ArrowDownUp, Calendar, ChevronDown } from "lucide-react"
+import { ArrowDownUp, Calendar, ChevronDown } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { PRESETS } from "@/lib/domain/dates"
 import { dateBR } from "@/lib/format"
@@ -57,14 +57,24 @@ async function FiltersForm({ f, children }: { f: F; children?: React.ReactNode }
 
 const periodLabel = (f: F) => (f.preset === "custom" ? `${dateBR(f.from)} a ${dateBR(f.to)}` : PRESETS[f.preset as keyof typeof PRESETS] ?? PRESETS.mes)
 
+/** Período que é exatamente um mês do calendário, por extenso: "Novembro 2026". */
+function monthName(f: F) {
+  const [y, m] = f.from.split("-").map(Number)
+  const last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10)
+  if (!f.from.endsWith("-01") || f.to !== last) return null
+  const s = new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).replace(" de ", " ")
+  return s[0].toUpperCase() + s.slice(1)
+}
+
 /** Só o seletor de período (menu de links; o período vive na URL). */
-export function PeriodMenu({ f, sp }: { f: F; sp: SearchParams }) {
+export function PeriodMenu({ f, sp, named }: { f: F; sp: SearchParams; named?: boolean }) {
+  const month = named && monthName(f)
   return (
     <MenuLinks
       label={
         <>
-          <Calendar />
-          {periodLabel(f)}
+          {!month && <Calendar />}
+          {month || periodLabel(f)}
           <ChevronDown className="text-muted-foreground" />
         </>
       }
@@ -95,12 +105,12 @@ export function SortMenu({ f, sp }: { f: F; sp: SearchParams }) {
 }
 
 /** Seletor de período (menu) + botão "Filtros" que abre o formulário completo num painel lateral. */
-export function Filters({ f, sp, children }: { f: F; sp: SearchParams; children?: React.ReactNode }) {
+export function Filters({ f, sp, children, compact }: { f: F; sp: SearchParams; children?: React.ReactNode; compact?: boolean }) {
   const active = [f.accountId, f.categoryId || f.categoryIds?.length, f.kind, f.q].filter(Boolean).length
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <PeriodMenu f={f} sp={sp} />
-      <FilterSheet count={active}>
+      <PeriodMenu f={f} sp={sp} named={compact} />
+      <FilterSheet count={active} iconOnly={compact}>
         <FiltersForm f={f}>{children}</FiltersForm>
       </FilterSheet>
     </div>

@@ -1,6 +1,7 @@
 "use client"
 
-import { CalendarDays } from "lucide-react"
+import { Tip } from "@/components/ui/tooltip"
+import { CalendarDays } from "@/components/icons"
 import { useEffect, useRef, useState } from "react"
 import { fieldClass } from "@/components/bits"
 import { dateBR, isoFromBR, maskDateBR } from "@/lib/format"
@@ -71,6 +72,7 @@ export function DateInput({ name, value, defaultValue, onValueChange, min, max, 
         }}
         className={cn(fieldClass, "pr-9 tabular-nums", className)}
       />
+      <Tip label="Abrir calendário">
       <button
         type="button"
         tabIndex={-1}
@@ -81,6 +83,7 @@ export function DateInput({ name, value, defaultValue, onValueChange, min, max, 
       >
         <CalendarDays className="size-4" />
       </button>
+      </Tip>
       <input
         ref={picker}
         type="date"

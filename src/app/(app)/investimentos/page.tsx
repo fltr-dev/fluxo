@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, Banknote, CalendarDays, ChartColumn, ChartLine, ChartPie, Coins, Landmark, Percent, Plus, Star, Target, TrendingUp, Wallet } from "lucide-react"
+import { ArrowDownRight, ArrowUpRight, Banknote, CalendarDays, ChartColumn, ChartLine, ChartPie, Coins, Landmark, Percent, Plus, Star, Target, TrendingUp, Wallet } from "@/components/icons"
 import Link from "next/link"
 import { Empty, hide } from "@/components/bits"
 import { AllocationPanel, EvolutionChart, MonthlyReturnsChart } from "@/components/investment-charts"
@@ -35,9 +35,9 @@ export default async function InvestmentsPage({ searchParams }: PageProps<"/inve
 
   const header = (
     <InvestHeader active="/investimentos" path={path}>
-      <nav className="inline-flex rounded-lg bg-muted p-[3px]" aria-label="Período">
+      <nav className="seg" aria-label="Período">
         {(Object.keys(PERIODS) as PeriodKey[]).map((k) => (
-          <Link key={k} href={k === "12m" ? path : `${path}?periodo=${k}`} scroll={false} aria-current={k === period ? "true" : undefined} className={cn("inline-flex h-7 items-center rounded-md px-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground", k === period && "bg-card text-foreground shadow-sm ring-1 ring-border")}>
+          <Link key={k} href={k === "12m" ? path : `${path}?periodo=${k}`} scroll={false} aria-current={k === period ? "true" : undefined}>
             {PERIODS[k]}
           </Link>
         ))}
@@ -119,50 +119,50 @@ export default async function InvestmentsPage({ searchParams }: PageProps<"/inve
     },
     { icon: Coins, tone: "primary", label: "Proventos 12M", value: brl(income.total), ctx: <>média de {hide(brl0(income.average))}/mês · <Link href="/investimentos/proventos" className="font-medium text-primary hover:underline">ver</Link></> },
   ]
-  const TONE: Record<string, string> = { primary: "bg-primary/10 text-primary", neutral: "bg-muted text-foreground/80", income: "bg-income/10 text-income", expense: "bg-expense/10 text-expense" }
+  const TONE: Record<string, string> = { primary: "var(--primary)", neutral: "var(--muted-foreground)", income: "var(--income)", expense: "var(--expense)" }
 
   return (
     <div className="grid gap-4">
       {header}
 
-      <section aria-label="Resumo da carteira" className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border ring-1 ring-border sm:grid-cols-3 xl:grid-cols-5">
+      <section aria-label="Resumo da carteira" className="glass grid grid-cols-2 overflow-hidden rounded-[22px] sm:grid-cols-6 xl:grid-cols-5">
         {kpis.map((k, i) => (
-          <div key={k.label} className={cn("grid content-start gap-2 bg-card p-4", i === 0 && "max-sm:col-span-2")}>
+          <div key={k.label} className={cn("grid content-start gap-2.5 px-5 py-[18px] shadow-[-1px_0_0_var(--glass-b),0_-1px_0_var(--glass-b)] xl:col-span-1", i === 0 && "max-sm:col-span-2", i < 3 ? "sm:col-span-2" : "sm:col-span-3")}>
             <span className="flex items-center gap-2.5">
-              <span className={cn("grid size-9 shrink-0 place-items-center rounded-[10px]", TONE[k.tone])}>
+              <span className="cat-icon grid size-[34px] shrink-0 place-items-center rounded-[10px]" style={{ "--c": TONE[k.tone] } as React.CSSProperties}>
                 <k.icon className="size-[18px]" />
               </span>
-              <span className="text-[11px] leading-[14px] font-bold tracking-[0.08em] text-muted-foreground uppercase">{k.label}</span>
+              <span className="font-mono text-[10.5px] leading-[14px] font-medium tracking-[0.09em] text-muted-foreground uppercase">{k.label}</span>
             </span>
-            <span className={cn("text-xl font-bold tracking-tight tabular-nums sm:text-2xl", k.valueClass)}>{(!k.label.startsWith("Rentabilidade")) ? hide(k.value) : k.value}</span>
+            <span className={cn("num text-xl font-semibold tracking-[-0.03em] sm:text-[23px]", k.valueClass)}>{(!k.label.startsWith("Rentabilidade")) ? hide(k.value) : k.value}</span>
             {k.ctx && <span className="text-xs text-muted-foreground tabular-nums">{k.ctx}</span>}
           </div>
         ))}
       </section>
 
-      <Card className="gap-4 px-5 py-5">
-        <CardHead icon={ChartLine} title="Evolução da carteira" description="Rentabilidade acumulada × índices, ou patrimônio × valor aplicado" />
+      <section className="hero rim grid gap-3.5 rounded-[26px] px-5 pt-6 pb-[18px] md:px-[26px]" aria-label="Evolução da carteira">
+        <CardHead icon={ChartLine} title="Evolução da Carteira" description="Rentabilidade acumulada × índices, ou patrimônio × valor aplicado" />
         <EvolutionChart data={pts.slice(1)} />
-      </Card>
+      </section>
 
       <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
-        <Card className="gap-4 px-5 py-5">
-          <CardHead icon={ChartPie} title="Alocação por categoria" description="Quanto cada classe pesa na carteira" />
+        <Card className="gap-4 p-[22px]">
+          <CardHead icon={ChartPie} title="Alocação por Categoria" description="Quanto cada classe pesa na carteira" />
           <AllocationPanel
             rows={allocation.map((a) => ({ key: a.assetClass, label: CLASS_INFO[a.assetClass].label, color: CLASS_INFO[a.assetClass].color, value: a.value }))}
             total={summary.total}
           />
         </Card>
 
-        <Card className="gap-4 px-5 py-5">
-          <CardHead icon={Target} title="Atual × alvo" description={summary.hasTargets ? "Para rebalancear sem vender, aporte nas categorias abaixo do alvo" : "Defina quanto quer em cada categoria"}>
+        <Card className="gap-4 p-[22px]">
+          <CardHead icon={Target} title="Atual × Alvo" description={summary.hasTargets ? "Para rebalancear sem vender, aporte nas categorias abaixo do alvo" : "Defina quanto quer em cada categoria"}>
             <Link href={`${path}?alvo=1`} scroll={false} className={buttonVariants({ variant: "outline", size: "sm" })}>
               {summary.hasTargets ? "Editar alvo" : "Definir alvo"}
             </Link>
           </CardHead>
           {summary.hasTargets ? (
             <div className="flex flex-1 flex-col justify-between">
-              <div className="grid grid-cols-[minmax(96px,1fr)_minmax(110px,2.2fr)_84px_minmax(104px,auto)] gap-3 pb-1 text-[11px] font-bold tracking-[0.08em] text-muted-foreground uppercase max-sm:hidden">
+              <div className="grid grid-cols-[minmax(96px,1fr)_minmax(110px,2.2fr)_84px_minmax(104px,auto)] gap-3 pb-1 font-mono text-[10.5px] font-medium tracking-[0.09em] text-muted-foreground uppercase max-sm:hidden">
                 <span>Categoria</span>
                 <span>Atual · ▍alvo</span>
                 <span className="text-right">Atual / alvo</span>
@@ -173,7 +173,7 @@ export default async function InvestmentsPage({ searchParams }: PageProps<"/inve
                 return (
                   <div key={a.assetClass} className="grid grid-cols-[minmax(96px,1fr)_minmax(80px,2.2fr)_auto] items-center gap-x-3 gap-y-1 border-t py-2 sm:grid-cols-[minmax(96px,1fr)_minmax(110px,2.2fr)_84px_minmax(104px,auto)]">
                     <span className="flex min-w-0 items-center gap-2 text-sm font-semibold"><ClassDot assetClass={a.assetClass} /><span className="truncate">{CLASS_INFO[a.assetClass].label}</span></span>
-                    <span className="relative h-2 rounded-full bg-muted" aria-hidden>
+                    <span className="relative h-2 rounded-full bg-foreground/8" aria-hidden>
                       <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (a.pct / scale) * 100)}%`, background: CLASS_INFO[a.assetClass].color }} />
                       {a.target != null && <span className="absolute -top-1 h-4 w-0.5 rounded-sm bg-foreground" style={{ left: `calc(${(a.target / scale) * 100}% - 1px)` }} />}
                     </span>
@@ -182,9 +182,9 @@ export default async function InvestmentsPage({ searchParams }: PageProps<"/inve
                       {a.target == null ? (
                         <span className="text-xs text-muted-foreground">sem alvo</span>
                       ) : a.need! > 0.5 ? (
-                        <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary tabular-nums">aportar {hide(brl0(a.need!))}</span>
+                        <span className="num inline-flex h-6 items-center rounded-lg bg-primary/14 px-[9px] text-xs font-semibold text-primary">aportar {hide(brl0(a.need!))}</span>
                       ) : (
-                        <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground tabular-nums">{a.diff! > 0.0005 ? `${(a.diff! * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} pp acima` : "no alvo"}</span>
+                        <span className="num inline-flex h-6 items-center rounded-lg bg-(--glass-2) px-[9px] text-xs font-semibold text-muted-foreground">{a.diff! > 0.0005 ? `${(a.diff! * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} pp acima` : "no alvo"}</span>
                       )}
                     </span>
                   </div>
@@ -200,8 +200,8 @@ export default async function InvestmentsPage({ searchParams }: PageProps<"/inve
       </div>
 
       <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <Card className="gap-4 px-5 py-5">
-          <CardHead icon={ChartColumn} title="Rentabilidade mês a mês" description="Barras: carteira · traço: CDI do mês" />
+        <Card className="gap-4 p-[22px]">
+          <CardHead icon={ChartColumn} title="Rentabilidade Mês a Mês" description="Barras: carteira · traço: CDI do mês" />
           <MonthlyReturnsChart data={pts.slice(1).map((p) => ({ month: p.month, ret: p.ret, cdi: p.cdi }))} />
           {history.monthsWithCdi > 0 && (
             <p className="text-xs text-muted-foreground">
@@ -210,28 +210,28 @@ export default async function InvestmentsPage({ searchParams }: PageProps<"/inve
           )}
         </Card>
 
-        <Card className="gap-4 px-5 py-5">
+        <Card className="gap-4 p-[22px]">
           <CardHead icon={Coins} title="Proventos" description="Dividendos, JCP e rendimentos de FII">
             <Link href="/investimentos/proventos" className={buttonVariants({ variant: "ghost", size: "sm" })}>Ver todos</Link>
           </CardHead>
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-border ring-1 ring-border">
-            <div className="grid bg-card px-3.5 py-2.5">
-              <span className="text-[11px] font-bold tracking-[0.08em] text-muted-foreground uppercase">Recebido 12M</span>
-              <b className="text-lg tabular-nums">{hide(brl(income.total))}</b>
+          <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-(--glass-b) bg-(--glass)">
+            <div className="grid gap-1 px-3.5 py-3">
+              <span className="font-mono text-[10.5px] font-medium tracking-[0.09em] text-muted-foreground uppercase">Recebido 12M</span>
+              <b className="num text-lg font-semibold">{hide(brl(income.total))}</b>
               <span className="text-xs text-muted-foreground">{income.yieldOnCost != null ? `yield on cost ${pct1(income.yieldOnCost)}` : "—"}</span>
             </div>
-            <div className="grid bg-card px-3.5 py-2.5">
-              <span className="text-[11px] font-bold tracking-[0.08em] text-muted-foreground uppercase">A receber</span>
-              <b className="text-lg tabular-nums">{hide(brl(income.upcomingTotal))}</b>
+            <div className="grid gap-1 border-l border-(--glass-b) px-3.5 py-3">
+              <span className="font-mono text-[10.5px] font-medium tracking-[0.09em] text-muted-foreground uppercase">A receber</span>
+              <b className="num text-lg font-semibold">{hide(brl(income.upcomingTotal))}</b>
               <span className="text-xs text-muted-foreground">{income.upcoming.length ? `${income.upcoming.length} ${income.upcoming.length === 1 ? "pagamento anunciado" : "pagamentos anunciados"}` : "nada anunciado"}</span>
             </div>
           </div>
           <div className="flex flex-1 flex-col justify-end">
-            <span className="flex items-center gap-1.5 pb-1 text-[11px] font-bold tracking-[0.08em] text-muted-foreground uppercase"><CalendarDays className="size-3.5" />{income.upcoming.length ? "Próximos pagamentos" : "Últimos recebidos"}</span>
+            <span className="flex items-center gap-1.5 pb-1 font-mono text-[10.5px] font-medium tracking-[0.09em] text-muted-foreground uppercase"><CalendarDays className="size-3.5" />{income.upcoming.length ? "Próximos pagamentos" : "Últimos recebidos"}</span>
             {(income.upcoming.length ? income.upcoming : income.received).slice(0, 3).map((r) => (
-              <div key={r.id} className="flex min-h-12 items-center gap-3 border-t py-1.5">
-                <span className="w-12 text-[13px] font-bold tabular-nums">{dayMonth(r.date)}</span>
-                <AssetBadge code={r.code} name={r.name} assetClass={r.override ?? r.autoClass} size={32} />
+              <div key={r.id} className="flex min-h-[54px] items-center gap-3 border-t py-1.5">
+                <span className="num w-12 text-[13px] font-semibold">{dayMonth(r.date)}</span>
+                <AssetBadge code={r.code} name={r.name} assetClass={r.override ?? r.autoClass} />
                 <span className="grid min-w-0 flex-1">
                   <b className="truncate text-sm" title={r.code ? `${r.code} · ${r.name}` : r.name}>{r.code ?? r.name}</b>
                   <span className="text-xs text-muted-foreground">{TRADE_LABEL[r.type]}</span>
@@ -245,19 +245,19 @@ export default async function InvestmentsPage({ searchParams }: PageProps<"/inve
       </div>
 
       {ranked.length > 0 && (
-        <Card className="gap-4 px-5 py-5">
+        <Card className="gap-4 p-[22px]">
           <CardHead icon={Star} title="Destaques" description="Rentabilidade de cada ativo desde a compra">
             <Link href="/investimentos/ativos" className={buttonVariants({ variant: "ghost", size: "sm" })}>Ver todos os ativos</Link>
           </CardHead>
           <div className="grid gap-x-8 gap-y-3 md:grid-cols-2">
             {[
-              { title: "Maiores altas", icon: ArrowUpRight, list: tops, cls: "text-income" },
-              { title: "Maiores baixas", icon: ArrowDownRight, list: flops, cls: "text-expense" },
+              { title: "Maiores Altas", icon: ArrowUpRight, list: tops, cls: "text-income" },
+              { title: "Maiores Baixas", icon: ArrowDownRight, list: flops, cls: "text-expense" },
             ].map((g) => (
               <div key={g.title} className="grid content-start">
-                <span className={cn("flex items-center gap-1.5 pb-1 text-[11px] font-bold tracking-[0.08em] uppercase", g.cls)}><g.icon className="size-3.5" />{g.title}</span>
+                <span className={cn("flex items-center gap-1.5 pb-1 font-mono text-[10.5px] font-medium tracking-[0.09em] uppercase", g.cls)}><g.icon className="size-3.5" />{g.title}</span>
                 {g.list.map((h) => (
-                  <Link key={h.id} href={`/investimentos/ativos/${h.id}`} className="flex min-h-13 items-center gap-3 rounded-lg border-t py-2 hover:bg-muted/50">
+                  <Link key={h.id} href={`/investimentos/ativos/${h.id}`} className="flex min-h-[54px] items-center gap-3 border-t py-1.5 transition-colors duration-200 hover:bg-(--glass-2)">
                     <AssetBadge code={h.code} name={h.name} assetClass={h.assetClass} />
                     <span className="grid min-w-0 flex-1">
                       <b className="truncate text-sm" title={h.code ?? h.name}>{h.code ?? h.name}</b>

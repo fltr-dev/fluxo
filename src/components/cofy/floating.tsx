@@ -1,6 +1,7 @@
 "use client"
 
-import { Maximize2, PenSquare, X } from "lucide-react"
+import { Tip } from "@/components/ui/tooltip"
+import { Maximize2, PenSquare, X } from "@/components/icons"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
@@ -69,8 +70,8 @@ export function CofyFloating({ userName, demo }: { userName: string; demo: boole
               <b className="text-sm">Cofy</b>
               <span className="truncate text-xs text-muted-foreground">Vendo agora: {screen.label}</span>
             </div>
-            <Button variant="ghost" size="icon-sm" aria-label="Nova conversa" title="Nova conversa" onClick={() => (write(null), setKey(newKey()))}><PenSquare /></Button>
-            {id && <Link href={`/cofy?c=${id}`} aria-label="Abrir em tela cheia" title="Abrir em tela cheia" className="grid size-7 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"><Maximize2 className="size-4" /></Link>}
+            <Button variant="ghost" size="icon-sm" aria-label="Nova conversa" onClick={() => (write(null), setKey(newKey()))}><PenSquare /></Button>
+            {id && <Tip label="Abrir em tela cheia"><Link href={`/cofy?c=${id}`} aria-label="Abrir em tela cheia" className="grid size-7 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"><Maximize2 className="size-4" /></Link></Tip>}
             <Button variant="ghost" size="icon-sm" aria-label="Fechar" onClick={() => setShown(false)}><X /></Button>
           </header>
           <ChatView key={key} convKey={key} userName={userName} demo={demo} compact onConv={(cid) => (write(String(cid)), setKey(String(cid)))} />

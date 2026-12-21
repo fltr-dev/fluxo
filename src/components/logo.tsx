@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 export function Logo({ small, className }: { small?: boolean; className?: string }) {
   const clip = useId()
   return (
-    <span className={cn("grid shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground", small ? "size-7" : "size-8", className)}>
+    <span className={cn("grid shrink-0 place-items-center rounded-[10px] bg-primary bg-linear-150 from-[color-mix(in_oklab,var(--primary)_85%,white)] to-primary text-primary-foreground shadow-[0_8px_22px_-8px_var(--primary),inset_0_1px_0_rgb(255_255_255/0.4)]", small ? "size-7" : "size-8", className)}>
       <svg viewBox="0 0 100 100" aria-hidden className="size-full">
         <clipPath id={clip}>
           <circle cx="50" cy="50" r="25" />

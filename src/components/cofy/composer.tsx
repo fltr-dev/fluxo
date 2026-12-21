@@ -1,6 +1,7 @@
 "use client"
 
-import { ArrowUp, AtSign, Paperclip, X } from "lucide-react"
+import { Tip } from "@/components/ui/tooltip"
+import { ArrowUp, AtSign, Paperclip, X } from "@/components/icons"
 import { useEffect, useRef, useState } from "react"
 import { loadMentionOptions, type MentionOption } from "@/app/(app)/cofy/actions"
 import { Button } from "@/components/ui/button"
@@ -123,9 +124,11 @@ export function Composer({ disabled, streaming, compact, placeholder = "Pergunte
             {files.map((f, i) => (
               <span key={`${f.name}-${i}`} className="inline-flex max-w-full items-center gap-1">
                 <AttachmentChip a={{ name: f.name, size: f.size, mediaType: f.type }} />
-                <button type="button" aria-label={`Remover ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))} className="grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-muted">
-                  <X className="size-3.5" />
-                </button>
+                <Tip label="Remover anexo">
+                  <button type="button" aria-label={`Remover ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))} className="grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-muted">
+                    <X className="size-3.5" />
+                  </button>
+                </Tip>
               </span>
             ))}
           </div>

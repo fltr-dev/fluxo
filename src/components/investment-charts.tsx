@@ -1,10 +1,12 @@
 "use client"
 
+import { Tip } from "@/components/ui/tooltip"
 import { useEffect, useId, useState } from "react"
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts"
 import { Dot, Line as LegendLine, ToggleLegend, useSeriesToggle } from "@/components/chart-legend"
 import { brl, monthLabel, signedPct } from "@/lib/format"
 import { hide } from "@/components/bits"
+import { GlassCursor } from "@/components/charts"
 import { cn } from "@/lib/utils"
 
 // Gráficos da tela de Investimentos. A carteira é sempre a linha forte no tom do texto; cada índice tem a sua cor
@@ -23,7 +25,7 @@ type TipProps = { active?: boolean; payload?: ReadonlyArray<{ payload?: unknown 
 /** Bolha escura do tooltip, igual à dos outros gráficos do app. */
 function Bubble({ title, rows }: { title: string; rows: Row[] }) {
   return (
-    <div className="grid gap-0.5 rounded-lg bg-foreground px-3 py-2 text-xs text-background shadow-lg">
+    <div className="grid gap-0.5 tooltip-glass rounded-lg px-3 py-2 text-xs">
       <div className="mb-0.5 opacity-70">{(title.includes("R$")) ? hide(title) : title}</div>
       {rows.map((r) => (
         <div key={r.label} className="flex items-center justify-between gap-5">
@@ -118,10 +120,10 @@ function IndexLine({ dataKey, color, dash, order, lastIndex }: { dataKey: IndexK
 /** Pílula de uma série: liga/desliga a linha e mostra onde ela termina. Desligada fica tracejada e riscada. */
 function SeriesChip({ label, color, dash, value, on, strong, onToggle }: { label: string; color: string; dash?: string; value: number | null; on: boolean; strong?: boolean; onToggle: () => void }) {
   return (
+    <Tip label={on ? `Esconder ${label}` : `Mostrar ${label}`}>
     <button
       type="button"
       aria-pressed={on}
-      title={on ? `Esconder ${label}` : `Mostrar ${label}`}
       onClick={onToggle}
       className={cn(
         "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap outline-none md:h-8 md:gap-2",
@@ -133,6 +135,7 @@ function SeriesChip({ label, color, dash, value, on, strong, onToggle }: { label
       <span className={cn(on && (strong ? "text-foreground" : "text-muted-foreground"))}>{label}</span>
       {value != null && <span className={cn("tabular-nums", on && "text-foreground")}>{signedPct(value)}</span>}
     </button>
+    </Tip>
   )
 }
 
@@ -207,7 +210,6 @@ export function EvolutionChart({ data, allowPct = true, height = 260 }: { data: 
           // As pílulas quebram em linhas. Rolagem lateral foi descartada: dentro do card arredondado com overflow-hidden o
           // Chromium deixava de pintar a fileira.
           <div role="group" aria-label="Séries do gráfico" className="flex flex-wrap gap-1.5">
-
             <SeriesChip label="Carteira" color="var(--foreground)" strong value={last?.acc ?? null} on={rel.isVisible("acc")} onToggle={() => rel.toggle("acc")} />
             {available.map((i) => (
               <SeriesChip key={i.key} label={i.label} color={i.color} dash={i.dash} value={last?.[i.key] ?? null} on={on[i.key]} onToggle={() => rel.toggle(i.key)} />
@@ -353,10 +355,10 @@ export function AllocationPanel({ rows, total }: { rows: AllocationRow[]; total:
           const on = legend.isVisible(r.key)
           return (
             <li key={r.key} className="border-t first:border-0">
+              <Tip label={on ? `Esconder ${r.label}` : `Mostrar ${r.label}`} side="left">
               <button
                 type="button"
                 aria-pressed={on}
-                title={on ? `Esconder ${r.label}` : `Mostrar ${r.label}`}
                 onClick={() => legend.toggle(r.key)}
                 className={cn("flex min-h-9 w-full items-center gap-2.5 rounded-md py-1 text-left transition-opacity duration-150 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50", !on && "opacity-50")}
               >
@@ -365,6 +367,7 @@ export function AllocationPanel({ rows, total }: { rows: AllocationRow[]; total:
                 <span className="text-xs text-muted-foreground tabular-nums">{hide(brl0(r.value))}</span>
                 <b className="w-12 text-right text-sm tabular-nums">{on && shownTotal ? pct1(r.value / shownTotal) : "—"}</b>
               </button>
+              </Tip>
             </li>
           )
         })}
@@ -389,7 +392,7 @@ export function MonthlyReturnsChart({ data, height = 200 }: { data: { month: str
       <CartesianGrid {...grid} />
       <XAxis dataKey="month" tickFormatter={monthLabel} tick={axis} axisLine={false} tickLine={false} tickMargin={8} minTickGap={8} />
       <YAxis tickFormatter={pctTick} tick={axis} axisLine={false} tickLine={false} width={48} />
-      <Tooltip content={tooltip} cursor={{ fill: "var(--muted)", opacity: 0.5 }} />
+      <Tooltip content={tooltip} cursor={<GlassCursor />} />
       <ReferenceLine y={0} stroke="var(--muted-foreground)" strokeOpacity={0.5} />
       {legend.isVisible("ret") && (
         <Bar dataKey="ret" radius={[4, 4, 4, 4]} maxBarSize={22} isAnimationActive={false}>
@@ -453,12 +456,96 @@ export function IncomeChart({ data, height = 240 }: { data: { month: string; fii
         <CartesianGrid {...grid} />
         <XAxis dataKey="month" tickFormatter={monthLabel} tick={axis} axisLine={false} tickLine={false} tickMargin={8} minTickGap={8} />
         <YAxis tickFormatter={compactNum} tick={axis} axisLine={false} tickLine={false} width={48} />
-        <Tooltip content={tooltip} cursor={{ fill: "var(--muted)", opacity: 0.5 }} />
+        <Tooltip content={tooltip} cursor={<GlassCursor />} />
         {series.map((s, i) => (
           <Bar key={s.key} dataKey={s.key} stackId="a" fill={s.color} maxBarSize={28} radius={i === series.length - 1 ? [4, 4, 0, 0] : 0} stroke="var(--card)" strokeWidth={1} isAnimationActive={false} />
         ))}
       </BarChart>
-      <ToggleLegend isVisible={legend.isVisible} onToggle={legend.toggle} items={all.map((s) => ({ key: s.key, label: s.label, swatch: <Dot color={s.color} square /> }))} />
+      <ToggleLegend isVisible={legend.isVisible} onToggle={legend.toggle} items={all.map((s) => ({ key: s.key, label: s.label, color: s.color, swatch: <Dot color={s.color} square /> }))} />
+    </div>
+  )
+}
+
+/**
+ * Card "Alocação da carteira" do Início: rosca de pontas arredondadas e a lista de classes. Passar o mouse numa
+ * fatia ou numa linha acende a classe (as outras apagam) e o centro passa a mostrar a classe, o valor e o peso.
+ */
+export function AllocationCard({ rows, total, count, ret }: { rows: Slice[]; total: number; count: number; ret?: { ret: number | null; cdi: number | null } }) {
+  const [on, setOn] = useState<number | null>(null)
+  const size = 188
+  const hot = on != null ? rows[on] : null
+  // o valor cabe sempre no furo da rosca (74% do diâmetro, com folga): a fonte encolhe com o número de caracteres
+  const hole = size * 0.74 - 24
+  const fit = (text: string, max: number) => ({ fontSize: Math.min(max, hole / (text.length * 0.62)) })
+  const totalText = `R$ ${compactNum(total)}`
+  const hotText = hot ? `R$ ${compactNum(hot.value)}` : ""
+  return (
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+        <div className="relative mx-auto shrink-0 sm:mx-0" style={{ width: size, height: size }} onMouseLeave={() => setOn(null)}>
+          <PieChart width={size} height={size} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+            <Pie
+              data={rows.length ? rows : [{ key: "-", label: "—", color: "var(--muted)", value: 1 }]}
+              dataKey="value"
+              nameKey="label"
+              innerRadius="74%"
+              outerRadius="100%"
+              cornerRadius={6}
+              paddingAngle={rows.length > 1 ? 2.5 : 0}
+              startAngle={90}
+              endAngle={-270}
+              stroke="none"
+              isAnimationActive={false}
+              onMouseEnter={(_, i) => setOn(i)}
+            >
+              {(rows.length ? rows : [{ key: "-", color: "var(--muted)" }]).map((d, i) => (
+                <Cell key={d.key} fill={d.color} fillOpacity={on == null || on === i ? 1 : 0.25} style={{ transition: "fill-opacity 200ms", outline: "none" }} />
+              ))}
+            </Pie>
+          </PieChart>
+          <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
+            {hot ? (
+              <span className="grid gap-0.5" style={{ maxWidth: hole }}>
+                <span className="truncate text-xs text-muted-foreground">{hot.label}</span>
+                <span className="num leading-tight font-semibold tracking-[-0.04em] whitespace-nowrap" style={fit(hotText, 18)}>
+                  {hide(hotText)}
+                </span>
+                <span className="num text-xs font-medium" style={{ color: hot.color }}>{pct1(total ? hot.value / total : 0)}</span>
+              </span>
+            ) : (
+              <span className="grid gap-0.5" style={{ maxWidth: hole }}>
+                <span className="num leading-tight font-semibold tracking-[-0.04em] whitespace-nowrap" style={fit(totalText, 20)}>
+                  {hide(totalText)}
+                </span>
+                <span className="text-xs text-muted-foreground">{count} {count === 1 ? "ativo" : "ativos"}</span>
+              </span>
+            )}
+          </div>
+        </div>
+        <ul className="grid min-w-40 flex-1 gap-0.5" aria-label="Classes">
+          {rows.map((r, i) => (
+            <li
+              key={r.key}
+              onMouseEnter={() => setOn(i)}
+              onMouseLeave={() => setOn(null)}
+              className={cn("flex h-8 items-center gap-2.5 rounded-lg px-2 text-sm transition-[opacity,background-color] duration-200", on === i && "bg-(--glass-2)", on != null && on !== i && "opacity-45")}
+            >
+              <span className="size-2.5 shrink-0 rounded-full" style={{ background: r.color, boxShadow: `0 0 8px color-mix(in oklab, ${r.color} 60%, transparent)` }} />
+              <span className="min-w-0 flex-1 truncate">{r.label}</span>
+              <span className="num font-semibold">{total ? `${Math.round((r.value / total) * 100)}%` : "—"}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {ret?.ret != null && (
+        <div className="flex items-center justify-between gap-3 border-t border-(--glass-b) pt-3.5 text-sm">
+          <span className="text-muted-foreground">Rentabilidade no mês</span>
+          <span className="num">
+            <span className={cn("font-semibold", ret.ret >= 0 ? "text-income" : "text-expense")}>{signedPct(ret.ret)}</span>
+            {ret.cdi != null && <span className="text-muted-foreground"> · CDI {pct1(ret.cdi)}</span>}
+          </span>
+        </div>
+      )}
     </div>
   )
 }

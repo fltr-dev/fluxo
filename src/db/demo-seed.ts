@@ -65,6 +65,14 @@ const PENDING: [number, Acc, string, number, string?, number?][] = [
   [8, "checking", "AUTO POSTO BR", -198.4, "Transporte/Combustível", 0.81],
 ]
 
+// Gastos extras do mês atual para os limites mostrarem cenários diferentes: com eles, Compras estoura, Alimentação
+// fica perto do teto e Lazer e Transporte folgados. [dias atrás, conta, subcategoria, descrição, valor]
+const THIS_MONTH: [number, Acc, string, string, number][] = [
+  [2, "card", "Compras/Casa", "Leroy Merlin", -164.5],
+  [6, "card", "Lazer/Passeios e eventos", "Cinemark", -96],
+  [3, "card", "Lazer/Passeios e eventos", "Ingresso.com", -84],
+]
+
 const OPENING: Record<Acc, number> = { checking: 3500, card: 0, caixinha: 12000, cdb: 0, cash: 3000 }
 const pad = (n: number) => String(n).padStart(2, "0")
 const round2 = (n: number) => Math.round(n * 100) / 100
@@ -93,7 +101,10 @@ export async function seedDemo(db: PgliteDatabase<typeof import("./schema")>) {
     for (const t of TEMPLATES) {
       for (let i = 0; i < (t.count ?? 1); i++) {
         if (rnd() > (t.chance ?? 1)) continue
-        const date = `${m}-${pad(t.day ?? 1 + Math.floor(rnd() * 28))}`
+        // no mês atual tudo cai entre o dia 1 e hoje (o de dia fixo vem para hoje se o dia dele ainda não chegou):
+        // a demonstração nunca fica vazia no começo do mês
+        const days = m === thisMonth ? Math.min(28, Number(now.slice(8, 10))) : 28
+        const date = `${m}-${pad(t.day ? Math.min(t.day, days) : 1 + Math.floor(rnd() * days))}`
         if (date > now) continue
         const value = between(t.min, t.max ?? t.min)
         const amount = t.sub.startsWith("Salário") || t.sub.startsWith("Rendimentos") ? value : -value
@@ -105,6 +116,11 @@ export async function seedDemo(db: PgliteDatabase<typeof import("./schema")>) {
     if (`${m}-06` <= now) rows.push({ acc: "checking", date: `${m}-06`, amount: -1000, description: "TED RESERVA CAIXINHA", sub: null, source: "NONE", transfer: "pair" })
     const prev = cardSpend.get(addMonths(m, -1))
     if (prev && `${m}-10` <= now) rows.push({ acc: "checking", date: `${m}-10`, amount: -prev, description: "PAGAMENTO FATURA CARTAO", sub: null, source: "NONE", transfer: "single" })
+  }
+  for (const [ago, acc, sub, description, amount] of THIS_MONTH) {
+    const date = addDays(now, -ago) < `${thisMonth}-01` ? `${thisMonth}-01` : addDays(now, -ago)
+    rows.push({ acc, date, amount, description, sub, source: "PLUGGY_MAP" })
+    if (acc === "card") addCard(date, amount)
   }
   for (const [ago, acc, description, amount, suggested, confidence] of PENDING) {
     const date = addDays(now, -ago)
@@ -191,8 +207,8 @@ export async function seedDemo(db: PgliteDatabase<typeof import("./schema")>) {
 
   // limites, regras, metas, reserva e última sincronização
   await db.insert(s.spendingLimits).values([
-    { categoryId: catId.get("Alimentação")!, monthlyAmount: 1500 },
-    { categoryId: catId.get("Transporte")!, monthlyAmount: 600 },
+    { categoryId: catId.get("Alimentação")!, monthlyAmount: 1800 },
+    { categoryId: catId.get("Transporte")!, monthlyAmount: 1000 },
     { categoryId: catId.get("Lazer")!, monthlyAmount: 500 },
     { categoryId: catId.get("Compras")!, monthlyAmount: 700 },
   ])
@@ -205,8 +221,8 @@ export async function seedDemo(db: PgliteDatabase<typeof import("./schema")>) {
   const [trip, flat] = await db
     .insert(s.goals)
     .values([
-      { name: "Viagem para a Europa", targetAmount: 18000, deadline: `${addMonths(thisMonth, 10)}-15`, initialAmount: 2000, tracking: "CONTRIBUTIONS" },
-      { name: "Entrada do apartamento", targetAmount: 60000, deadline: `${addMonths(thisMonth, 30)}-10`, tracking: "ACCOUNT" },
+      { name: "Viagem para a Europa", icon: "Plane", targetAmount: 18000, deadline: `${addMonths(thisMonth, 10)}-15`, initialAmount: 2000, tracking: "CONTRIBUTIONS" },
+      { name: "Entrada do apartamento", icon: "House", targetAmount: 60000, deadline: `${addMonths(thisMonth, 30)}-10`, tracking: "ACCOUNT" },
     ])
     .returning({ id: s.goals.id })
   await db.insert(s.goalAccounts).values({ goalId: flat.id, accountId: accId.cdb })

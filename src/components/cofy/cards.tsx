@@ -1,6 +1,6 @@
 "use client"
 
-import { Check, ChartColumn, Download, FileText, HandCoins, List, Loader2, Plus, Target, TrendingUp, Wallet, type LucideIcon } from "lucide-react"
+import { Check, ChartColumn, Download, FileText, HandCoins, List, Loader2, Plus, Target, TrendingUp, Wallet, type LucideIcon } from "@/components/icons"
 import Link from "next/link"
 import { useState } from "react"
 import { DebtAvatar } from "@/app/(app)/dividas/shared"

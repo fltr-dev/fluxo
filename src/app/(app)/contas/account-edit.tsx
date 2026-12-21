@@ -27,7 +27,7 @@ async function updateAndClose(form: FormData) {
 /** Painel lateral "Editar conta": apelido, banco (logo + cor), cor própria, tipo, reserva e arquivamento. */
 export function AccountEditSheet({ account, closeHref }: { account: Account; closeHref: string }) {
   return (
-    <RouteSheet closeHref={closeHref} title="Editar conta" description={account.source === "PLUGGY" ? `Importada · ${account.institution ?? "Pluggy"}` : "Conta manual"}>
+    <RouteSheet closeHref={closeHref} title="Editar Conta" description={account.source === "PLUGGY" ? `Importada · ${account.institution ?? "Pluggy"}` : "Conta manual"}>
       <form action={updateAndClose} className="grid gap-4">
         <input type="hidden" name="id" value={account.id} />
         <input type="hidden" name="next" value={closeHref} />

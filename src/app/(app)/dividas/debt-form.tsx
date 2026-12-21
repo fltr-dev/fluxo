@@ -1,7 +1,8 @@
 "use client"
 
+import { Tip } from "@/components/ui/tooltip"
 import { DateInput } from "@/components/date-input"
-import { Lock, Plus, X } from "lucide-react"
+import { Lock, Plus, X } from "@/components/icons"
 import Link from "next/link"
 import { useState } from "react"
 import { Field, fieldClass, FormActions, hide } from "@/components/bits"
@@ -223,13 +224,17 @@ export function DebtForm({ action, initial, closeHref, editing, start }: { actio
                 <DateInput aria-label={`Data do item ${i + 1}`} required value={it.date ?? ""} disabled={locked[i]} onValueChange={(d) => moveDate(i, d)} className="px-2 pr-9" />
                 <MoneyInput label={`Valor do item ${i + 1}`} value={it.unitAmount} disabled={locked[i]} onChange={(unitAmount) => setItem(i, { unitAmount })} />
                 {locked[i] ? (
-                  <span title="Já paga" className="grid size-8 place-items-center text-muted-foreground">
-                    <Lock className="size-3.5" />
-                  </span>
+                  <Tip label="Já paga: o item não muda mais">
+                    <span tabIndex={0} aria-label="Já paga" className="grid size-8 place-items-center rounded-md text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+                      <Lock className="size-3.5" />
+                    </span>
+                  </Tip>
                 ) : (
-                  <button type="button" aria-label={`Remover item ${i + 1}`} onClick={() => (setShift(null), set("items", v.items.filter((_, j) => j !== i)))} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted">
-                    <X className="size-4" />
-                  </button>
+                  <Tip label="Remover item">
+                    <button type="button" aria-label={`Remover item ${i + 1}`} onClick={() => (setShift(null), set("items", v.items.filter((_, j) => j !== i)))} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted">
+                      <X className="size-4" />
+                    </button>
+                  </Tip>
                 )}
               </div>
             ) : (
@@ -237,9 +242,11 @@ export function DebtForm({ action, initial, closeHref, editing, start }: { actio
                 <input aria-label={`Item ${i + 1}`} value={it.description} onChange={(e) => setItem(i, { description: e.target.value })} required maxLength={200} placeholder="Descrição" className={fieldClass} />
                 <input aria-label="Quantidade" type="number" inputMode="numeric" min="1" step="1" value={it.quantity} onChange={(e) => setItem(i, { quantity: Math.max(1, Math.round(num(e.target.value))) })} className={cn(fieldClass, "px-2 text-center")} />
                 <MoneyInput label="Valor unitário" value={it.unitAmount} onChange={(unitAmount) => setItem(i, { unitAmount })} />
-                <button type="button" aria-label={`Remover item ${i + 1}`} disabled={v.items.length === 1} onClick={() => set("items", v.items.filter((_, j) => j !== i))} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted disabled:opacity-30">
-                  <X className="size-4" />
-                </button>
+                <Tip label="Remover item">
+                  <button type="button" aria-label={`Remover item ${i + 1}`} disabled={v.items.length === 1} onClick={() => set("items", v.items.filter((_, j) => j !== i))} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-muted disabled:opacity-30">
+                    <X className="size-4" />
+                  </button>
+                </Tip>
               </div>
             )}
             {shift?.index === i && (

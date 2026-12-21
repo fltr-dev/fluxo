@@ -1,7 +1,7 @@
 "use client"
 
 import { Combobox } from "@base-ui/react/combobox"
-import { CheckIcon, ChevronDownIcon } from "lucide-react"
+import { CheckIcon, ChevronDownIcon } from "@/components/icons"
 import { useRef, useState } from "react"
 import { FormBusy } from "@/components/ui/pending"
 import {

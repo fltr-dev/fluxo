@@ -1,11 +1,11 @@
 "use client"
 
-import { ChevronDown, ChevronsUpDown, LogOut, PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react"
+import { ChevronDown, ChevronsUpDown, LogOut, PanelLeftClose, PanelLeftOpen, Settings } from "@/components/icons"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
-import { DevBadge } from "@/components/bits"
 import { AccountAvatar } from "@/components/account-avatar"
+import { CommandSearch } from "@/components/command-search"
 import { Logo } from "@/components/logo"
 import { useSettings } from "@/components/settings-dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -19,21 +19,23 @@ export type SidebarAccount = { id: number; name: string; look: AccountLook }
 export type Badges = Record<string, number | "warn" | "danger">
 
 /** Dica ao lado do ícone, só com a sidebar recolhida (aberta, o rótulo já está visível). */
-function Tip({ label, show, children }: { label: string; show: boolean; children: React.ReactElement }) {
+function Tip({ label, show, side = "right", children }: { label: string; show: boolean; side?: "right" | "top" | "bottom"; children: React.ReactElement }) {
   if (!show) return children
   return (
     <Tooltip>
       <TooltipTrigger render={children} />
-      <TooltipContent side="right" sideOffset={10}>
+      <TooltipContent side={side} sideOffset={side === "right" ? 10 : 6}>
         {label}
       </TooltipContent>
     </Tooltip>
   )
 }
 
-const itemClass = "relative flex h-9 items-center gap-2.5 overflow-hidden rounded-md px-3 text-sm whitespace-nowrap text-sidebar-foreground transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
-// o fundo do item ativo é o marcador deslizante do NavList; aqui só o texto
-const activeClass = "font-medium text-sidebar-accent-foreground hover:bg-transparent"
+const itemClass = "relative flex h-10 items-center gap-3 overflow-hidden rounded-xl px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 outline-none hover:bg-(--glass) hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
+// o fundo do item ativo é o marcador deslizante do NavList; aqui o texto e o ícone, que é o único elemento na cor primária
+// recolhida: quadrado de 40px com o ícone no centro (o rótulo segue para leitores de tela)
+const iconOnly = "w-10 justify-center gap-0 self-center px-0"
+const activeClass = "text-foreground hover:bg-transparent [&>svg]:text-primary"
 
 /** Marcador do item ativo: um único fundo que desliza (220ms) até o link com aria-current, com a sidebar aberta, recolhida ou nas contas. */
 function useActiveIndicator(deps: readonly unknown[]) {
@@ -72,7 +74,7 @@ function BadgeMark({ value, collapsed }: { value?: number | "warn" | "danger"; c
     return collapsed ? (
       <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary" aria-label={`${value} pendentes`} />
     ) : (
-      <span className="ml-auto text-xs font-medium text-muted-foreground">{value}</span>
+      <span className="num ml-auto inline-flex h-5 items-center rounded-full bg-primary px-[7px] text-[11px] font-semibold text-primary-foreground">{value}</span>
     )
   const color = value === "warn" ? "bg-amber-500" : "bg-red-500"
   return <span className={cn("size-2 rounded-full", color, collapsed ? "absolute top-1.5 right-1.5" : "ml-auto")} aria-label={value === "warn" ? "Precisa de atenção" : "Com erro"} />
@@ -100,33 +102,33 @@ export function NavList({
   }, [path, onAccountsOpenChange])
 
   return (
-    <nav ref={nav} className={cn("relative flex flex-col gap-1 px-2", collapsed && "items-stretch")} aria-label="Principal">
+    <nav ref={nav} className={cn("relative flex flex-col gap-3 px-3", collapsed && "items-stretch px-2")} aria-label="Principal">
       <span
         aria-hidden
         data-slot="nav-indicator"
-        className={cn("pointer-events-none absolute top-0 left-0 rounded-md bg-sidebar-accent", ready && "transition-[transform,width,height,opacity] duration-220 ease-[cubic-bezier(.2,.7,.2,1)]", !box && "opacity-0")}
+        className={cn("nav-on pointer-events-none absolute top-0 left-0 rounded-xl", ready && "transition-[transform,width,height,opacity] duration-220 ease-[cubic-bezier(.2,.7,.2,1)]", !box && "opacity-0")}
         style={box ? { transform: `translate(${box.left}px, ${box.top}px)`, width: box.width, height: box.height } : { width: 0, height: 0 }}
       />
       {NAV.map((g, gi) => (
-        <div key={g.group} className="flex flex-col gap-0.5 py-1">
+        <div key={g.group} className="flex flex-col gap-0.5">
           {collapsed ? (
             gi > 0 && <span className="mx-3 mb-1.5 h-px bg-sidebar-border" aria-hidden />
           ) : (
-            <span className="flex h-7 items-center px-3 text-xs font-medium text-muted-foreground">{g.group}</span>
+            <span className="num flex items-center px-3 pb-1.5 text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{g.group}</span>
           )}
           {g.items.map(({ href, label, icon: Icon, disabled }) => {
             const hasAccounts = href === ACCOUNTS_HREF
             // "Contas" só fica ativo no resumo; dentro de uma conta o destaque vai para ela
             const active = hasAccounts ? path === href : isActive(href, path)
             const link = disabled ? (
-              <span aria-disabled="true" title="Em breve" className={cn(itemClass, "cursor-not-allowed opacity-50 hover:bg-transparent")}>
-                <Icon className="size-4 shrink-0" />
-                <span className="truncate">{label}</span>
+              <span aria-disabled="true" title="Em breve" className={cn(itemClass, collapsed && iconOnly, "cursor-not-allowed opacity-50 hover:bg-transparent")}>
+                <Icon className="size-5 shrink-0" />
+                <span className={collapsed ? "sr-only" : "truncate"}>{label}</span>
               </span>
             ) : (
-              <Link href={href} aria-current={active ? "page" : undefined} className={cn(itemClass, hasAccounts && accounts.length > 0 && !collapsed && "pr-9", active && activeClass)}>
-                <Icon className="size-4 shrink-0" />
-                <span className="truncate">{label}</span>
+              <Link href={href} aria-current={active ? "page" : undefined} className={cn(itemClass, collapsed && iconOnly, hasAccounts && accounts.length > 0 && !collapsed && "pr-9", active && activeClass)}>
+                <Icon className="size-5 shrink-0" />
+                <span className={collapsed ? "sr-only" : "truncate"}>{label}</span>
                 <BadgeMark value={badges[href]} collapsed={collapsed} />
               </Link>
             )
@@ -137,6 +139,7 @@ export function NavList({
                     {link}
                   </Tip>
                   {hasAccounts && accounts.length > 0 && !collapsed && (
+                    <Tip label={accountsOpen ? "Recolher contas" : "Mostrar contas"} show side="top">
                     <button
                       type="button"
                       aria-expanded={accountsOpen}
@@ -146,6 +149,7 @@ export function NavList({
                     >
                       <ChevronDown className={cn("size-4 transition-transform", !accountsOpen && "-rotate-90")} />
                     </button>
+                    </Tip>
                   )}
                 </div>
                 {hasAccounts && accountsOpen && accounts.length > 0 && (
@@ -160,7 +164,7 @@ export function NavList({
                               aria-current={on ? "page" : undefined}
                               aria-label={a.name}
                               className={cn(
-                                "relative flex items-center gap-2.5 rounded-md text-[0.8125rem] text-sidebar-foreground transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-sidebar-ring/50",
+                                "relative flex items-center gap-2.5 rounded-[10px] text-[0.8125rem] text-sidebar-foreground transition-colors duration-150 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring/50",
                                 collapsed ? "size-9 justify-center" : "h-8 px-2",
                                 on && activeClass,
                               )}
@@ -190,14 +194,14 @@ export function UserMenu({ name, email, signOut, collapsed }: { name: string; em
     <DropdownMenu>
       <Tip label={name} show={!!collapsed}>
         <DropdownMenuTrigger
-          render={<button className="flex w-full items-center gap-2.5 overflow-hidden rounded-lg p-1 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50" />}
+          render={<button className={cn("glass flex w-full items-center gap-2.5 overflow-hidden rounded-2xl text-left outline-none transition-colors hover:bg-(--glass-2) focus-visible:ring-3 focus-visible:ring-ring/50", collapsed ? "justify-center p-1" : "px-3 py-2.5")} />}
         >
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-xs font-semibold">{initials}</span>
-          <span className="grid min-w-0 flex-1 leading-tight">
-            <span className="truncate text-sm font-medium">{name}</span>
+          <span className="grid size-[34px] shrink-0 place-items-center rounded-full bg-linear-135 from-primary to-(--primary-2) text-[13px] font-bold text-primary-foreground">{initials}</span>
+          {!collapsed && (<><span className="grid min-w-0 flex-1 leading-tight">
+            <span className="truncate text-sm font-semibold">{name}</span>
             <span className="truncate text-xs text-muted-foreground">{email}</span>
           </span>
-          <ChevronsUpDown className="mr-1 size-4 shrink-0 text-muted-foreground" />
+          <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" /></>)}
         </DropdownMenuTrigger>
       </Tip>
       <DropdownMenuContent side={collapsed ? "right" : "top"} align={collapsed ? "end" : "start"} className="w-56">
@@ -261,45 +265,49 @@ export function Sidebar({ badges, accounts, user, version, dev, appName, collaps
   }, [])
 
   const toggleLabel = collapsed ? "Expandir menu (Ctrl+B)" : "Recolher menu (Ctrl+B)"
+  const versionLabel = `${appName} · versão ${version}${dev ? " · ambiente de desenvolvimento" : ""}`
   return (
     <TooltipProvider delay={150}>
       <aside
         data-collapsed={collapsed}
-        className="sticky top-0 hidden h-svh w-(--sidebar-w) shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 md:flex"
+        className="sticky top-0 hidden h-svh w-(--sidebar-w) shrink-0 flex-col gap-5 border-r border-sidebar-border bg-sidebar pt-5 pb-4 transition-[width] duration-200 md:flex"
       >
-        <div className="flex h-14 shrink-0 items-center gap-2.5 overflow-hidden px-2.5">
-          <Tip label={toggleLabel} show={collapsed}>
-            <button type="button" onClick={toggle} aria-label={toggleLabel} aria-expanded={!collapsed} className="group/logo relative grid size-9 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/50">
-              <Logo className={cn(collapsed && "group-hover/logo:opacity-0")} />
-              {collapsed && <PanelLeftOpen className="absolute size-4 opacity-0 group-hover/logo:opacity-100" />}
+        {/* Cabeçalho: o logo é o botão de recolher/expandir (o ícone do painel aparece ao passar o mouse); a versão fica ao lado do nome */}
+        <div className={cn("flex shrink-0 items-center gap-2.5 overflow-hidden px-4", collapsed && "justify-center px-0")}>
+          <Tip label={toggleLabel} show>
+            <button type="button" onClick={toggle} aria-label={toggleLabel} aria-expanded={!collapsed} className="group/logo relative grid size-8 shrink-0 place-items-center rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/50">
+              <Logo className="transition-opacity duration-150 group-hover/logo:opacity-0 group-focus-visible/logo:opacity-0" />
+              <span className="absolute inset-0 grid place-items-center rounded-[10px] bg-(--glass-2) text-foreground opacity-0 shadow-[inset_0_0_0_1px_var(--glass-b)] transition-opacity duration-150 group-hover/logo:opacity-100 group-focus-visible/logo:opacity-100">
+                {collapsed ? <PanelLeftOpen className="size-[18px]" /> : <PanelLeftClose className="size-[18px]" />}
+              </span>
             </button>
           </Tip>
-          <div className="grid min-w-0 flex-1 leading-tight">
-            <span className="truncate text-[17px] font-extrabold tracking-[-0.03em]">{appName}</span>
-            <span className="truncate text-xs text-muted-foreground">Controle pessoal</span>
-          </div>
           {!collapsed && (
-            <button type="button" onClick={toggle} aria-label={toggleLabel} title={toggleLabel} className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50">
-              <PanelLeftClose className="size-4" />
-            </button>
+            <>
+              <span className="truncate text-[21px] font-bold tracking-[-0.04em]">{appName}</span>
+              <Tip label={versionLabel} show side="bottom">
+              <button
+                type="button"
+                onClick={() => settings.open("about")}
+                className="num ml-auto inline-flex h-[18px] items-center gap-1.5 rounded-md border border-(--glass-b) bg-(--glass) px-1.5 text-[11px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
+              >
+                v{version}
+                {dev && <span className="size-1.5 rounded-full bg-warning" aria-label="dev" />}
+              </button>
+              </Tip>
+            </>
           )}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+        <div className={cn("shrink-0 px-3", collapsed && "px-2")}>
+          <CommandSearch accounts={accounts} collapsed={collapsed} />
+        </div>
+
+        <div className={cn("min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-width:thin]", collapsed && "[scrollbar-width:none]")}>
           <NavList badges={badges} accounts={accounts} collapsed={collapsed} accountsOpen={open} onAccountsOpenChange={setAccountsOpen} />
         </div>
 
-        <div className="grid gap-1 border-t border-sidebar-border p-2">
-          <Tip label={`${appName} · versão ${version}${dev ? " · ambiente de desenvolvimento" : ""}`} show={collapsed}>
-            <button
-              type="button"
-              onClick={() => settings.open("about")}
-              className={cn("flex items-center justify-center gap-1.5 rounded-md py-1 text-[11px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50", !collapsed && "justify-start px-2")}
-            >
-              <span className="tabular-nums">v{version}</span>
-              {dev && (collapsed ? <span className="size-1.5 rounded-full bg-warning" aria-label="dev" /> : <DevBadge />)}
-            </button>
-          </Tip>
+        <div className={cn("px-3", collapsed && "px-2")}>
           <UserMenu name={user.name} email={user.email} signOut={signOut} collapsed={collapsed} />
         </div>
       </aside>

@@ -16,6 +16,7 @@ export async function saveGoal(form: FormData) {
     deadline: fd.date,
     initialAmount: z.preprocess((x) => x || 0, z.coerce.number().min(0)),
     tracking: z.enum(["ACCOUNT", "CONTRIBUTIONS"]),
+    icon: z.preprocess((x) => x || null, z.string().max(80).nullable()),
   })
   const accountIds = form.getAll("accountIds").map((x) => fd.id.parse(x))
   if (v.tracking === "ACCOUNT" && accountIds.length === 0) throw new Error("Escolha ao menos uma conta para acompanhar")

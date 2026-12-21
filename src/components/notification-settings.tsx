@@ -1,12 +1,14 @@
 "use client"
 
-import { BellRing, Smartphone } from "lucide-react"
+import { BellRing, Smartphone } from "@/components/icons"
 import { useEffect, useState, useTransition } from "react"
 import { sendTestPush, updateNotifySettings } from "@/app/(app)/notifications-actions"
+import { IconCircle } from "@/components/bits"
 import { FormSelect } from "@/components/form-select"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import type { NotifySettings } from "@/lib/domain/notifications"
+import { cn } from "@/lib/utils"
 
 export type NotifyProps = { settings: NotifySettings; configured: boolean; publicKey: string; demo: boolean }
 
@@ -16,6 +18,10 @@ const TYPES: { key: keyof Omit<NotifySettings, "pushHour">; label: string; hint:
   { key: "notifySalary", label: "Salário caiu", hint: "Quando a entrada na categoria Salário aparece, com as parcelas da semana" },
   { key: "notifyLimit", label: "Limite estourado", hint: "Quando uma categoria passa do limite mensal" },
 ]
+
+// Mesmos padrões do modal de Configurações (settings-dialog.tsx): rótulo overline mono e caixa de vidro
+const OVERLINE = "font-mono text-[10.5px] leading-[14px] font-medium tracking-[0.09em] text-muted-foreground uppercase"
+const GLASS_BOX = "rounded-2xl border border-(--glass-b) bg-(--glass)"
 
 const HOURS = Array.from({ length: 16 }, (_, i) => i + 6).map((h) => ({ value: String(h), label: `${String(h).padStart(2, "0")}:00` }))
 
@@ -99,19 +105,17 @@ export function NotificationSettings({ settings: initial, configured, publicKey,
   const pushUnavailable = demo || !configured || support === "unsupported"
   return (
     <div className="grid max-w-xl gap-7">
-      <div className="mb-[-0.5rem] grid gap-0.5">
-        <h3 className="text-sm font-semibold">Avisos e push</h3>
+      <div className="grid gap-1">
+        <h3 className="font-heading text-base font-semibold tracking-[-0.01em]">Avisos e Push</h3>
         <p className="text-sm text-muted-foreground">O sino do topo sempre funciona; o push leva os mesmos avisos para a tela do celular.</p>
       </div>
 
-      <section className="grid gap-3 rounded-xl border p-4">
+      <section className={cn(GLASS_BOX, "grid gap-3 p-4")}>
         <div className="flex items-start gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-            <Smartphone className="size-4" />
-          </span>
+          <IconCircle icon={Smartphone} color="var(--primary)" className="size-9 rounded-[11px] [&_svg]:size-4" />
           <div className="grid flex-1 gap-0.5">
             <span className="text-sm font-medium">Receber push neste aparelho</span>
-            <span className="text-xs text-muted-foreground">
+            <span className={cn("text-xs", subscribed && !pushUnavailable && permission !== "denied" ? "font-medium text-income" : "text-muted-foreground")}>
               {demo
                 ? "Indisponível na demonstração."
                 : !configured
@@ -128,7 +132,7 @@ export function NotificationSettings({ settings: initial, configured, publicKey,
           <Switch checked={subscribed} disabled={pushUnavailable || support === "checking"} aria-label="Receber push neste aparelho" onCheckedChange={(on) => void (on ? enable() : disable())} />
         </div>
         {subscribed && !pushUnavailable && (
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 border-t border-(--glass-b) pt-3">
             <Button
               variant="outline"
               size="sm"
@@ -151,27 +155,29 @@ export function NotificationSettings({ settings: initial, configured, publicKey,
         )}
       </section>
 
-      <section className="grid gap-2">
-        <h3 className="text-sm font-semibold">Horário do resumo</h3>
+      <section className="grid gap-2.5">
+        <h4 className={OVERLINE}>Horário do Resumo</h4>
         <div className="flex items-center gap-3">
-          <div className="w-32">
+          <div className="w-32 shrink-0">
             <FormSelect value={String(s.pushHour)} onValueChange={(v) => save({ pushHour: Number(v) })} options={HOURS} aria-label="Horário do push" disabled={demo} />
           </div>
           <p className="text-xs text-muted-foreground">O envio acontece uma vez por dia, a partir desse horário (fuso de Brasília), conforme o agendamento do servidor.</p>
         </div>
       </section>
 
-      <section className="grid gap-1">
-        <h3 className="mb-1 text-sm font-semibold">Quais avisos</h3>
-        {TYPES.map((t) => (
-          <label key={t.key} className="flex items-center gap-3 rounded-lg px-1 py-2">
-            <span className="grid flex-1 gap-0.5">
-              <span className="text-sm font-medium">{t.label}</span>
-              <span className="text-xs text-muted-foreground">{t.hint}</span>
-            </span>
-            <Switch checked={s[t.key]} disabled={demo} onCheckedChange={(on) => save({ [t.key]: on })} aria-label={t.label} />
-          </label>
-        ))}
+      <section className="grid gap-2.5">
+        <h4 className={OVERLINE}>Quais Avisos</h4>
+        <div className={cn(GLASS_BOX, "grid overflow-hidden")}>
+          {TYPES.map((t) => (
+            <label key={t.key} className={cn("flex items-center gap-3 border-b border-(--glass-b) px-3.5 py-3 transition-colors duration-150 last:border-0", demo ? "cursor-not-allowed" : "cursor-pointer hover:bg-(--glass-2)")}>
+              <span className="grid flex-1 gap-0.5">
+                <span className="text-sm font-medium">{t.label}</span>
+                <span className="text-xs text-muted-foreground">{t.hint}</span>
+              </span>
+              <Switch checked={s[t.key]} disabled={demo} onCheckedChange={(on) => save({ [t.key]: on })} aria-label={t.label} />
+            </label>
+          ))}
+        </div>
       </section>
     </div>
   )

@@ -1,10 +1,11 @@
 "use client"
 
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from "lucide-react"
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from "@/components/icons"
 import Link from "next/link"
 import { createContext, use, type ReactNode } from "react"
 import { acceptSuggestion, deleteManual, markTransfer, rejectSuggestion, setCategory, toggleIgnored, unmarkTransfer } from "@/app/(app)/transacoes/actions"
 import { Money } from "@/components/bits"
+import { CategoryIcon } from "@/components/category-icon"
 import { SubcategorySelect } from "@/components/form-select"
 import { ContextRow, SwipeRow, type RowAction } from "@/components/swipe-row"
 import { toastUndo } from "@/components/undo"
@@ -73,21 +74,21 @@ export function TxSwipe({ item, href, ruleHref, showAccount, showDate }: { item:
   const trailing = [showDate && shortDate(tx.date), tx.status === "PENDING" ? "Pendente" : showAccount && accountName].filter(Boolean).join(" · ")
   return (
     <SwipeRow {...txActions(item, href, ruleHref)} {...sheetInfo(item)} extra={picker(tx)} className="border-b last:border-0">
-      <Link href={href} scroll={false} draggable={false} className={cn("flex items-center gap-3 px-3.5 py-3 hover:bg-muted/40", tx.ignored && "opacity-60")}>
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg" style={{ background: `${c}1f`, color: c }}>
-          <Icon className="size-4" />
+      <Link href={href} scroll={false} draggable={false} className={cn("flex min-h-16 items-center gap-3 px-4 py-2.5 transition-colors duration-200 hover:bg-(--glass-2) md:px-5", tx.ignored && "opacity-60")}>
+        <span className="cat-icon grid size-10 shrink-0 place-items-center rounded-[13px]" style={{ "--c": c } as React.CSSProperties}>
+          {subName && tx.kind !== "TRANSFER" ? <CategoryIcon name={parentName ?? undefined} className="size-5" /> : <Icon className="size-5" />}
         </span>
-        <span className="grid min-w-0 flex-1">
-          <span className="flex min-w-0 items-center gap-1.5">
+        <span className="grid min-w-0 flex-1 gap-[3px]">
+          <span className="flex min-w-0 items-center gap-2">
             <span className="truncate text-sm font-medium" title={tx.description}>{tx.description}</span>
-            {tx.totalInstallments && tx.totalInstallments > 1 && <span className="shrink-0 rounded-full bg-muted px-2 text-xs text-muted-foreground">{tx.installmentNumber}/{tx.totalInstallments}</span>}
+            {tx.totalInstallments && tx.totalInstallments > 1 && <span className="tag shrink-0">{tx.installmentNumber}/{tx.totalInstallments}</span>}
           </span>
           <span title={subName ? `${parentName} › ${subName}` : undefined} className={cn("truncate text-xs", !subName && tx.kind !== "TRANSFER" ? "font-medium text-warning" : "text-muted-foreground")}>
             {tx.kind === "TRANSFER" ? "Transferência" : subName ? `${parentName} › ${subName}` : "A categorizar"}
           </span>
         </span>
         <span className="grid max-w-[45%] shrink-0 justify-items-end">
-          <Money value={tx.amount} signed={tx.kind !== "TRANSFER"} className={cn("text-sm font-medium", tx.kind === "TRANSFER" && "text-muted-foreground")} />
+          <Money value={tx.amount} signed={tx.kind !== "TRANSFER"} className={cn("text-sm font-semibold", tx.kind === "TRANSFER" && "text-muted-foreground")} />
           {trailing && <span className="max-w-full truncate text-xs text-muted-foreground" title={trailing}>{trailing}</span>}
         </span>
       </Link>

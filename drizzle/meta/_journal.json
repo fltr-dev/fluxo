@@ -92,6 +92,13 @@
       "when": 1795543667573,
       "tag": "0012_saldo_estimado",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797860314614,
+      "tag": "0013_icone_da_meta",
+      "breakpoints": true
     }
   ]
 }

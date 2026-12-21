@@ -1,5 +1,5 @@
 import { DateInput } from "@/components/date-input"
-import { Calendar, CalendarDays, Check, CircleAlert, HandCoins, Link2, Pencil, Plus, Wallet } from "lucide-react"
+import { Calendar, CalendarDays, Check, CircleAlert, HandCoins, Link2, Pencil, Plus, Sparkles, Wallet } from "@/components/icons"
 import Link from "next/link"
 import { Bar, Empty, Field, fieldClass, FormActions, PageTitle, hide } from "@/components/bits"
 import { RouteDialog, RouteSheet } from "@/components/route-overlay"
@@ -68,27 +68,27 @@ function DebtCard({ v }: { v: DebtView }) {
   const next = ev.next
   const summary = debt.description || debt.recurLabel || v.items.map((i) => i.description).join(", ")
   return (
-    <article className={cn("grid min-w-0 grid-cols-1 gap-3 rounded-2xl border bg-card p-4 transition-shadow hover:shadow-sm", ev.status === "overdue" && "border-expense/30")}>
+    <article className={cn("glass grid min-w-0 grid-cols-1 gap-3.5 rounded-[20px] p-[18px]", ev.status === "overdue" && "shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--expense)_35%,transparent),inset_0_1px_0_var(--glass-hi),var(--glass-shadow)]")}>
       <div className="flex items-start gap-3">
         <DebtAvatar creditor={debt.creditor} />
         <div className="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <Link href={`/dividas?ver=${debt.id}`} className="truncate font-semibold hover:underline" title={debt.creditor}>
+            <Link href={`/dividas?ver=${debt.id}`} className="truncate text-[15px] font-semibold hover:underline" title={debt.creditor}>
               {debt.creditor}
             </Link>
-            {debt.relation && <span className="inline-flex h-5 items-center rounded-md bg-muted px-2 text-xs font-medium text-muted-foreground">{debt.relation}</span>}
+            {debt.relation && <span className="inline-flex h-[22px] items-center rounded-[7px] bg-(--glass-2) px-2 text-[11px] font-medium text-muted-foreground">{debt.relation}</span>}
             <StatusBadge status={ev.status} />
           </div>
-          <p className="truncate text-sm text-muted-foreground" title={summary}>{summary}</p>
+          <p className="truncate text-[13px] text-muted-foreground" title={summary}>{summary}</p>
         </div>
         <div className="shrink-0 text-right whitespace-nowrap">
-          <div className="font-semibold tabular-nums">{hide(brl(ev.remaining))}</div>
-          <div className="text-xs text-muted-foreground tabular-nums">{hide(ev.paid > 0 ? `de ${brl(ev.total)}` : "em aberto")}</div>
+          <div className="num text-base font-semibold">{hide(brl(ev.remaining))}</div>
+          <div className="num text-xs text-muted-foreground">{hide(ev.paid > 0 ? `de ${brl(ev.total)}` : "em aberto")}</div>
         </div>
       </div>
 
       {v.items.length > 1 && !debt.recurUnit && (
-        <ul className="grid grid-cols-1 gap-0.5 rounded-xl bg-muted/50 px-3 py-2 text-sm">
+        <ul className="grid grid-cols-1 gap-1 rounded-[14px] bg-(--glass-2) px-3.5 py-2.5 text-[13px]">
           {v.items.map((i) => (
             <li key={i.id} className="flex justify-between gap-3">
               <span className="truncate" title={i.description}>
@@ -103,7 +103,7 @@ function DebtCard({ v }: { v: DebtView }) {
 
       <Bar value={pctPaid} state={ev.status === "overdue" ? "over" : "ok"} className="h-1.5" />
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <CalendarDays className="size-4" />
           {ruleLabel(v)}
@@ -123,7 +123,7 @@ function DebtCard({ v }: { v: DebtView }) {
               <Wallet /> Registrar pagamento
             </Link>
           )}
-          <Link href={`/dividas?ver=${debt.id}`} className={buttonVariants({ size: "sm", variant: "outline" })}>
+          <Link href={`/dividas?ver=${debt.id}`} className={buttonVariants({ size: "sm", variant: "ghost" })}>
             Detalhes
           </Link>
         </span>
@@ -250,7 +250,7 @@ async function PayDialog({ v, installmentId }: { v: DebtView; installmentId?: nu
   const amount = row?.amount ?? v.ev.remaining
   const matches = row ? await matchPayments({ amount: row.amount, due: row.due }, v.debt.creditor, 3) : []
   return (
-    <RouteDialog closeHref={`/dividas?ver=${v.debt.id}`} title="Registrar pagamento" description={`${v.debt.creditor}${row ? ` · parcela ${installmentOf(v, row)}` : ""}`}>
+    <RouteDialog closeHref={`/dividas?ver=${v.debt.id}`} title="Registrar Pagamento" description={`${v.debt.creditor}${row ? ` · parcela ${installmentOf(v, row)}` : ""}`}>
       <form action={payDebt} className="grid gap-4">
         <input type="hidden" name="debtId" value={v.debt.id} />
         {row && <input type="hidden" name="installmentId" value={row.id} />}
@@ -340,25 +340,25 @@ export default async function DebtsPage({ searchParams }: PageProps<"/dividas">)
         </Empty>
       ) : (
         <>
-          <Card className="grid gap-0 py-0 sm:grid-cols-2 lg:grid-cols-4">
+          <Card className="grid gap-0 overflow-hidden py-0 sm:grid-cols-2 lg:grid-cols-4">
             {[
               ["Em aberto", brl(remainingSum), `${open.length} ${open.length === 1 ? "dívida" : "dívidas"}`, ""],
               ["Próximo pagamento", nextRow ? brl(nextRow.row.amount) : "—", nextRow ? `${dayMonth(nextRow.row.due!)} · ${nextRow.debt.creditor}${nextRow.row.estimated ? " (previsto)" : ""}` : "nada agendado", ""],
               [`Pago em ${monthLabel(monthOf(now))}`, brl(paidThisMonth), "parcelas registradas no mês", "text-income"],
               ["Em atraso", brl(overdueSum), overdue.length ? `${overdue.length} ${overdue.length === 1 ? "parcela" : "parcelas"}` : "tudo em dia", overdueSum > 0 ? "text-expense" : ""],
-            ].map(([label, value, hint, cls], i) => (
-              <div key={label} className={cn("grid gap-0.5 px-5 py-4", i > 0 && "border-t sm:border-l lg:border-t-0", i === 2 && "sm:border-t lg:border-t-0 sm:border-l-0 lg:border-l", i === 1 && "sm:border-t-0")}>
+            ].map(([label, value, hint, cls]) => (
+              <div key={label} className="grid gap-1.5 px-[22px] py-[18px] shadow-[-1px_0_0_var(--glass-b),0_-1px_0_var(--glass-b)]">
                 <span className="text-sm font-medium text-muted-foreground">{label}</span>
-                <span className={cn("text-xl font-semibold tracking-tight whitespace-nowrap tabular-nums", cls)}>{hide(value)}</span>
+                <span className={cn("num text-xl font-semibold tracking-[-0.03em] whitespace-nowrap md:text-2xl", cls)}>{hide(value)}</span>
                 <span className="truncate text-xs text-muted-foreground" title={hint}>{hint}</span>
               </div>
             ))}
           </Card>
 
           {overdue.length > 0 && (
-            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-expense/30 bg-expense/5 px-4 py-3">
-              <span className="grid size-8 place-items-center rounded-lg bg-expense/10 text-expense">
-                <CircleAlert className="size-4" />
+            <div className="flex flex-wrap items-center gap-3.5 rounded-[18px] bg-[color-mix(in_oklab,var(--expense)_7%,var(--glass))] py-3 pr-3.5 pl-4 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--expense)_30%,transparent)]">
+              <span className="cat-icon grid size-[34px] place-items-center rounded-[10px] [--c:var(--expense)]">
+                <CircleAlert className="size-[18px]" />
               </span>
               <p className="min-w-0 flex-1 basis-60 text-sm">
                 <b>{hide(brl(overdue[0].row.amount))} para {overdue[0].v.debt.creditor}</b> venceu em {dateBR(overdue[0].row.due!)}
@@ -372,9 +372,9 @@ export default async function DebtsPage({ searchParams }: PageProps<"/dividas">)
 
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <section className="grid gap-3" aria-label="Dívidas">
-              <nav className="flex w-fit rounded-lg bg-muted p-[3px]" aria-label="Filtro">
+              <nav className="seg w-fit" aria-label="Filtro">
                 {TABS.map((t) => (
-                  <Link key={t.id} href={t.id === "abertas" ? "/dividas" : `/dividas?aba=${t.id}`} aria-current={tab === t.id ? "page" : undefined} className={cn("flex h-8 items-center rounded-md px-3.5 text-sm font-semibold text-muted-foreground", tab === t.id && "bg-card text-foreground shadow-sm")}>
+                  <Link key={t.id} href={t.id === "abertas" ? "/dividas" : `/dividas?aba=${t.id}`} aria-current={tab === t.id ? "page" : undefined}>
                     {t.label}
                   </Link>
                 ))}
@@ -383,13 +383,13 @@ export default async function DebtsPage({ searchParams }: PageProps<"/dividas">)
             </section>
 
             <aside className="grid gap-4">
-              <Card className="gap-0 py-0">
-                <div className="flex items-center gap-2.5 border-b px-4 py-3">
-                  <span className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary">
-                    <CalendarDays className="size-4" />
+              <Card className="gap-0 rounded-[20px] py-0">
+                <div className="flex items-center gap-2.5 border-b px-[18px] py-3.5">
+                  <span className="cat-icon grid size-[34px] place-items-center rounded-[10px] [--c:var(--primary)]">
+                    <CalendarDays className="size-[18px]" />
                   </span>
                   <div className="grid">
-                    <h2 className="text-sm font-semibold">Próximos 30 dias</h2>
+                    <h2 className="text-sm font-semibold">Próximos 30 Dias</h2>
                     <span className="text-xs text-muted-foreground">{hide(brl(upcoming.reduce((t, u) => t + u.row.amount, 0)))} a pagar</span>
                   </div>
                 </div>
@@ -400,9 +400,9 @@ export default async function DebtsPage({ searchParams }: PageProps<"/dividas">)
                     {timeline.map((t, i) =>
                       t.kind === "debt" ? (
                         <li key={i}>
-                          <Link href={`/dividas?ver=${t.debt.id}`} className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-muted/40">
-                            <span className="grid w-11 shrink-0 text-center text-xs leading-tight font-semibold text-warning">
-                              <span className="text-base tabular-nums">{+t.date.slice(8)}</span>
+                          <Link href={`/dividas?ver=${t.debt.id}`} className="flex items-center gap-3 px-[18px] py-[11px] text-sm transition-colors duration-200 hover:bg-(--glass-2)">
+                            <span className="grid w-[42px] shrink-0 text-center text-[11px] leading-tight font-medium text-warning">
+                              <span className="font-mono text-[17px] font-medium">{+t.date.slice(8)}</span>
                               {dayMonth(t.date).split(" ")[1]}
                             </span>
                             <span className="grid min-w-0 flex-1">
@@ -412,13 +412,13 @@ export default async function DebtsPage({ searchParams }: PageProps<"/dividas">)
                                 {t.row.estimated && " · data prevista"}
                               </span>
                             </span>
-                            <b className="whitespace-nowrap tabular-nums">{hide(brl(t.row.amount))}</b>
+                            <b className="num font-semibold whitespace-nowrap">{hide(brl(t.row.amount))}</b>
                           </Link>
                         </li>
                       ) : (
-                        <li key={i} className="flex items-center gap-3 px-4 py-2.5 text-sm text-income">
-                          <span className="grid w-11 shrink-0 text-center text-xs leading-tight font-semibold">
-                            <span className="text-base tabular-nums">{+t.date.slice(8)}</span>
+                        <li key={i} className="flex items-center gap-3 px-[18px] py-[11px] text-sm text-income">
+                          <span className="grid w-[42px] shrink-0 text-center text-[11px] leading-tight font-medium">
+                            <span className="font-mono text-[17px] font-medium">{+t.date.slice(8)}</span>
                             {dayMonth(t.date).split(" ")[1]}
                           </span>
                           <span className="flex-1 font-medium">Salário previsto</span>
@@ -429,9 +429,9 @@ export default async function DebtsPage({ searchParams }: PageProps<"/dividas">)
                 )}
               </Card>
 
-              <Card className="p-4">
-                <div className="grid gap-1 text-sm">
-                  <b>Dica</b>
+              <Card className="rounded-[20px] bg-[radial-gradient(120%_90%_at_100%_0%,color-mix(in_oklab,var(--primary)_14%,transparent),transparent_60%),var(--glass)] px-[18px] py-4">
+                <div className="grid gap-1.5 text-sm">
+                  <b className="flex items-center gap-2"><Sparkles className="size-4 text-primary" />Dica</b>
                   <p className="text-muted-foreground">
                     {open.length === 0
                       ? "Sem dívidas em aberto. Que bom!"
@@ -447,12 +447,12 @@ export default async function DebtsPage({ searchParams }: PageProps<"/dividas">)
       )}
 
       {sp.nova && (
-        <RouteDialog closeHref="/dividas" title="Nova dívida" description="Para quem você deve, quanto e quando vence." className="sm:max-w-xl">
+        <RouteDialog closeHref="/dividas" title="Nova Dívida" description="Para quem você deve, quanto e quando vence." className="sm:max-w-xl">
           <DebtForm action={saveDebt} initial={EMPTY_DEBT} closeHref="/dividas" />
         </RouteDialog>
       )}
       {editar && (
-        <RouteDialog closeHref={`/dividas?ver=${editar.debt.id}`} title="Editar dívida" description="As parcelas já pagas não mudam; o que falta é refeito." className="sm:max-w-xl">
+        <RouteDialog closeHref={`/dividas?ver=${editar.debt.id}`} title="Editar Dívida" description="As parcelas já pagas não mudam; o que falta é refeito." className="sm:max-w-xl">
           {/* formulários separados: os botões do rodapé do modal os acionam pelo atributo `form` */}
           <form id="archive-debt" action={archiveDebtAction}>
             <input type="hidden" name="id" value={editar.debt.id} />

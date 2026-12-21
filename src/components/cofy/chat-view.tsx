@@ -1,6 +1,6 @@
 "use client"
 
-import { BarChart3, FileUp, HandCoins, Lightbulb } from "lucide-react"
+import { BarChart3, FileUp, HandCoins, Lightbulb } from "@/components/icons"
 import { usePathname, useSearchParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { CofyAvatar, CofyPose } from "@/components/cofy-mascot"

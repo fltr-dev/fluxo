@@ -1,6 +1,7 @@
 import { accountGroups } from "@/components/account-avatar"
 import { DateInput } from "@/components/date-input"
-import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, Clock, Download, EyeOff, Link2, ListChecks, Lock, Plus, Search, Sparkles, Tag, Trash2, X } from "lucide-react"
+import { Tip } from "@/components/ui/tooltip"
+import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, Clock, Download, EyeOff, Link2, ListChecks, Lock, Plus, Search, Sparkles, Tag, Trash2, X } from "@/components/icons"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { CancelLink, Empty, Field, fieldClass, FormActions, Money, PageTitle } from "@/components/bits"
@@ -182,7 +183,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1 max-sm:basis-full sm:max-w-72" role="search">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <SearchInput defaultValue={f.q} placeholder="Buscar por descrição…" aria-label="Buscar transações" className={cn(fieldClass, "pl-9")} />
+          <SearchInput defaultValue={f.q} placeholder="Buscar por descrição…" aria-label="Buscar transações" className={cn(fieldClass, "h-10 rounded-xl border-(--glass-b) bg-(--glass) pl-9 shadow-none dark:bg-(--glass)")} />
         </div>
         <Filters f={f} sp={sp}>
           {f.view && <input type="hidden" name="ver" value={f.view} />}
@@ -198,13 +199,13 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
             href={withParams(sp, { ver: v, pagina: undefined, tx: undefined })}
             aria-current={f.view === v ? "page" : undefined}
             className={cn(
-              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border bg-card px-3 text-sm font-medium hover:bg-muted",
-              f.view === v && "border-primary bg-primary/10 text-primary hover:bg-primary/15",
+              "inline-flex h-[34px] shrink-0 items-center gap-[7px] rounded-full border border-(--glass-b) bg-(--glass) px-3.5 text-[13px] font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground",
+              f.view === v && "border-primary/40 bg-primary/12 text-foreground",
             )}
           >
             {Icon && <Icon className="size-3.5" />}
             {l}
-            {!!n && <span className="text-xs text-muted-foreground tabular-nums">{n}</span>}
+            {!!n && <span className="num text-[11px] opacity-80">{n}</span>}
           </Link>
         ))}
       </nav>
@@ -227,9 +228,9 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
                   <col className="w-32" />
                   <col className="w-12" />
                 </colgroup>
-                <thead className="text-muted-foreground">
+                <thead className="text-xs text-muted-foreground">
                   <tr className="border-b">
-                    <th className="h-10 w-12 pl-4 text-left"><SelectAll formId="bulk" /></th>
+                    <th className="h-[42px] w-12 pl-5 text-left"><SelectAll formId="bulk" /></th>
                     <th className="px-3 text-left font-medium">Descrição</th>
                     <th className="w-60 px-3 text-left font-medium">Categoria</th>
                     <th className="w-48 px-3 text-left font-medium">Conta</th>
@@ -242,25 +243,25 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
                   return (
                     <tbody key={day}>
                       {byDay && (
-                        <tr className="border-b bg-muted/40 text-xs font-medium text-muted-foreground">
-                          <td colSpan={4} className="h-8 px-4">{dayLabel(day)}</td>
+                        <tr className="border-b bg-foreground/[0.03] text-xs font-medium text-muted-foreground">
+                          <td colSpan={4} className="h-[34px] pl-5">{dayLabel(day)}</td>
                           <td className={cn("px-3 text-right tabular-nums", net > 0 && "text-income")}>{net ? <Money value={net} signed /> : "—"}</td>
                           <td />
                         </tr>
                       )}
                       {list.map((r) => {
-                        const { tx, accountName, color } = r
+                        const { tx, accountName } = r
                         return (
-                        <TxContextRow key={tx.id} item={r} href={txHref(tx.id)} ruleHref={ruleHref(tx.id)} className={cn("border-b last:border-0 hover:bg-muted/30", tx.ignored && "opacity-60", openId === tx.id && "bg-muted")}>
-                          <td className="pl-4"><input type="checkbox" name="ids" value={tx.id} form="bulk" aria-label={`Selecionar ${tx.description}`} className="size-4 accent-primary" /></td>
+                        <TxContextRow key={tx.id} item={r} href={txHref(tx.id)} ruleHref={ruleHref(tx.id)} className={cn("h-[60px] border-b transition-colors duration-200 last:border-0 hover:bg-(--glass-2)", tx.ignored && "opacity-50", openId === tx.id && "bg-primary/12 hover:bg-primary/12")}>
+                          <td className="pl-5"><input type="checkbox" name="ids" value={tx.id} form="bulk" aria-label={`Selecionar ${tx.description}`} className="size-4 accent-primary" /></td>
                           <td className="max-w-0 px-3 py-2.5">
                             <Link href={txHref(tx.id)} scroll={false} className="group grid gap-0.5">
                               <span className="flex min-w-0 items-center gap-1.5">
                                 <span className="truncate font-medium group-hover:underline" title={tx.description}>{tx.description}</span>
-                                {tx.status === "PENDING" && <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 text-xs text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300"><Clock className="size-3" />Pendente</span>}
-                                {tx.totalInstallments && tx.totalInstallments > 1 && <span className="shrink-0 rounded-full bg-muted px-2 text-xs text-muted-foreground">Parcela {tx.installmentNumber}/{tx.totalInstallments}</span>}
-                                {!tx.pluggyId && <span className="shrink-0 rounded-full border px-2 text-xs text-muted-foreground">Manual</span>}
-                                {tx.ignored && <span className="shrink-0 rounded-full border px-2 text-xs text-muted-foreground">Ignorada</span>}
+                                {tx.status === "PENDING" && <span className="tag shrink-0 text-sky-600 dark:text-sky-300"><Clock className="size-3" />Pendente</span>}
+                                {tx.totalInstallments && tx.totalInstallments > 1 && <span className="tag shrink-0">Parcela {tx.installmentNumber}/{tx.totalInstallments}</span>}
+                                {!tx.pluggyId && <span className="tag shrink-0">Manual</span>}
+                                {tx.ignored && <span className="tag shrink-0">Ignorada</span>}
                               </span>
                               {!byDay && <span className="text-xs text-muted-foreground tabular-nums">{dateBR(tx.date)}</span>}
                             </Link>
@@ -270,7 +271,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
                               <span className="flex items-center gap-1.5 text-muted-foreground"><Link2 className="size-4" />Transferência</span>
                             ) : tx.suggestedSubcategoryId ? (
                               <span className="flex items-center gap-1">
-                                <span className="inline-flex max-w-52 items-center gap-1 truncate rounded-full border border-violet-200 bg-violet-50 px-2 text-xs font-medium text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-300" title="Sugestão da IA">
+                                <span className="tag tag-ai max-w-52 truncate" title="Sugestão da IA">
                                   <Sparkles className="size-3 shrink-0" />
                                   {label.get(tx.suggestedSubcategoryId)?.split(" › ")[1] ?? "?"} · {pct(tx.suggestionConfidence ?? 0)}
                                 </span>
@@ -286,7 +287,6 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
                             ) : (
                               <UndoForm action={setCategory} className="flex min-w-0 items-center gap-2">
                                 <input type="hidden" name="id" value={tx.id} />
-                                <span className="size-2 shrink-0 rounded-full" style={{ background: tx.subcategoryId ? (color ?? "#a1a1aa") : "#f59e0b" }} aria-hidden />
                                 <SubcategorySelect
                                   name="subcategoryId"
                                   options={options}
@@ -303,14 +303,14 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
                               </UndoForm>
                             )}
                           </td>
-                          <td className="truncate px-3 text-muted-foreground" title={accountName}>{accountName}</td>
-                          <td className={cn("px-3 text-right font-medium whitespace-nowrap tabular-nums", tx.kind === "TRANSFER" && "text-muted-foreground")}>
+                          <td className="truncate px-3 text-[13px] text-muted-foreground" title={accountName}>{accountName}</td>
+                          <td className={cn("px-3 text-right font-semibold whitespace-nowrap", tx.kind === "TRANSFER" && "text-muted-foreground")}>
                             {tx.kind === "TRANSFER" ? <Money value={tx.amount} className="text-muted-foreground" /> : <Money value={tx.amount} signed />}
                           </td>
                           <td className="pr-3">
-                            <Link href={txHref(tx.id)} scroll={false} className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label={`Detalhes de ${tx.description}`}>
+                            <Tip label={`Detalhes de ${tx.description}`}><Link href={txHref(tx.id)} scroll={false} className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label={`Detalhes de ${tx.description}`}>
                               <ChevronRight />
-                            </Link>
+                            </Link></Tip>
                           </td>
                         </TxContextRow>
                         )
@@ -350,12 +350,12 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
         <nav className="flex items-center justify-between gap-3 text-sm" aria-label="Paginação">
           <span className="text-muted-foreground">Página {f.page} de {pages}</span>
           <div className="flex gap-1">
-            <Link aria-disabled={f.page <= 1} href={withParams(sp, { pagina: f.page - 1, tx: undefined })} className={buttonVariants({ variant: "outline", size: "icon", className: f.page <= 1 && "pointer-events-none opacity-50" })} aria-label="Página anterior">
+            <Tip label="Página anterior"><Link aria-disabled={f.page <= 1} href={withParams(sp, { pagina: f.page - 1, tx: undefined })} className={buttonVariants({ variant: "outline", size: "icon", className: f.page <= 1 && "pointer-events-none opacity-50" })} aria-label="Página anterior">
               <ChevronLeft />
-            </Link>
-            <Link aria-disabled={f.page >= pages} href={withParams(sp, { pagina: f.page + 1, tx: undefined })} className={buttonVariants({ variant: "outline", size: "icon", className: f.page >= pages && "pointer-events-none opacity-50" })} aria-label="Próxima página">
+            </Link></Tip>
+            <Tip label="Próxima página"><Link aria-disabled={f.page >= pages} href={withParams(sp, { pagina: f.page + 1, tx: undefined })} className={buttonVariants({ variant: "outline", size: "icon", className: f.page >= pages && "pointer-events-none opacity-50" })} aria-label="Próxima página">
               <ChevronRight />
-            </Link>
+            </Link></Tip>
           </div>
         </nav>
       )}
@@ -381,7 +381,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
       </BulkBar>
 
       {sp.nova && activeAccounts.length > 0 && (
-        <RouteDialog closeHref={here} title="Nova transação" description="Lançamento manual. Você pode editar ou excluir depois.">
+        <RouteDialog closeHref={here} title="Nova Transação" description="Lançamento manual. Você pode editar ou excluir depois.">
           <ManualForm action={createAndClose} accounts={activeAccounts} options={options} submit="Salvar transação" next={here} cancelHref={here} />
         </RouteDialog>
       )}
@@ -389,7 +389,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
       {open && (
         <RouteSheet
           closeHref={here}
-          title="Detalhes da transação"
+          title="Detalhes da Transação"
           description={open.tx.pluggyId ? `Importada da Pluggy · ${open.accountName}` : `Lançamento manual · ${open.accountName}`}
         >
           <TxDetails tx={open.tx} accountName={open.accountName} label={label} options={options} accounts={accounts} here={here} ruleHref={ruleHref(open.tx.id)} />
@@ -397,7 +397,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
       )}
 
       {ruleTx && (
-        <RouteSheet closeHref={here} title="Nova regra" description={`A partir de “${ruleTx.description}”`}>
+        <RouteSheet closeHref={here} title="Nova Regra" description={`A partir de “${ruleTx.description}”`}>
           <div className="grid gap-6">
             <RuleForm
               key={ruleTx.id}

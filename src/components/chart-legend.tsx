@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useMemo, useState } from "react"
+import { Tip } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 // Legenda clicável: tocar num item esconde a série do gráfico (riscado e apagado na legenda); tocar de novo mostra.
@@ -39,26 +40,34 @@ export type LegendItem = {
   swatch: React.ReactNode
   /** Texto extra depois do nome (valor, percentual…) */
   detail?: React.ReactNode
+  /** Cor da série: tinge a pílula (fundo e contorno na cor, como os ícones de categoria). Sem ela, vidro neutro. */
+  color?: string
 }
 
 /** Botão de uma série: `aria-pressed` diz se ela está no gráfico. */
 export function LegendButton({ item, on, onToggle, className }: { item: LegendItem; on: boolean; onToggle: (key: string) => void; className?: string }) {
   return (
+    <Tip label={on ? `Esconder ${item.label}` : `Mostrar ${item.label}`}>
     <button
       type="button"
       aria-pressed={on}
-      title={on ? `Esconder ${item.label}` : `Mostrar ${item.label}`}
       onClick={() => onToggle(item.key)}
+      style={{ "--c": item.color ?? "var(--foreground)" } as React.CSSProperties}
       className={cn(
-        "inline-flex min-h-7 items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-muted-foreground transition-[opacity,background-color,color] duration-150 ease-[cubic-bezier(.2,.7,.2,1)] outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
-        !on && "opacity-50 line-through",
+        // ligada: fundo da cor a 14% e contorno interno a 24%, sem borda nem luz no topo (juntos viravam um contorno duplo)
+        "inline-flex h-8 items-center gap-2 rounded-full px-3 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(.2,.7,.2,1)] outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+        on
+          ? "bg-[color-mix(in_oklab,var(--c)_14%,transparent)] text-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--c)_24%,transparent)] hover:bg-[color-mix(in_oklab,var(--c)_20%,transparent)]"
+          : // desligada: só o contorno neutro, texto apagado e riscado
+            "text-muted-foreground line-through shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_12%,transparent)] hover:bg-foreground/5",
         className,
       )}
     >
-      <span className={cn("inline-flex shrink-0 transition-opacity duration-150", !on && "opacity-60")}>{item.swatch}</span>
+      <span className={cn("inline-flex shrink-0 transition-opacity duration-150", !on && "opacity-40")}>{item.swatch}</span>
       <span className="truncate">{item.label}</span>
       {item.detail != null && <span className="font-bold text-foreground tabular-nums no-underline">{item.detail}</span>}
     </button>
+    </Tip>
   )
 }
 
@@ -77,7 +86,7 @@ export function ToggleLegend({
   label?: string
 }) {
   return (
-    <div role="group" aria-label={label} className={cn("flex flex-wrap justify-center gap-x-1 gap-y-0.5", className)}>
+    <div role="group" aria-label={label} className={cn("flex flex-wrap justify-center gap-1.5", className)}>
       {items.map((i) => (
         <LegendButton key={i.key} item={i} on={isVisible(i.key)} onToggle={onToggle} />
       ))}

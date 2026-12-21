@@ -1,6 +1,6 @@
 "use client"
 
-import { Archive, ArrowLeftRight, Check, ChevronRight, Eye, EyeOff, ListChecks, Pencil, Plus, Search, Tag, Trash2, X, type LucideIcon } from "lucide-react"
+import { Archive, ArrowLeftRight, Check, ChevronRight, Eye, EyeOff, ListChecks, Pencil, Plus, Search, Tag, Trash2, X, type LucideIcon } from "@/components/icons"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react"

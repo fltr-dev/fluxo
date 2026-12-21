@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# impeccable (cache de sessão do plugin; o config.json é versionado)
+.impeccable/hook.cache.json
