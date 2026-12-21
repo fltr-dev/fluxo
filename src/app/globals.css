@@ -656,30 +656,85 @@ html[data-busy] :is([data-slot="sheet-content"], [data-slot="dialog-content"]) :
     0 0 0 6px var(--background),
     inset 0 1px 0 rgb(255 255 255 / 0.4);
 }
-/* Barra inferior do celular, no jeito do iOS: pílula de vidro flutuante; o item ativo é uma pílula mais funda
-   que desliza de um item ao outro. O "+" fica fora, num círculo próprio. */
+/* Barra inferior do celular em vidro líquido, no jeito do Liquid Glass do iOS 26 (o GlassView do Expo): vidro claro
+   e pouco desfocado, que deixa o conteúdo passar com cor; brilho especular na borda (mais forte no alto à esquerda,
+   como luz batendo na lente) e reflexo interno que dá espessura. O item ativo é uma lente mais clara que desliza;
+   o "+" é o mesmo vidro tingido de verde. Tudo em CSS, também no iPhone como PWA. */
+.tabbar,
+.fab.fab-round {
+  --lg-edge: rgb(255 255 255 / 0.85);
+  --lg-edge-soft: rgb(255 255 255 / 0.22);
+  --lg-depth: rgb(255 255 255 / 0.5);
+  --lg-shadow: rgb(0 0 0 / 0.22);
+  position: relative;
+  -webkit-backdrop-filter: blur(14px) saturate(190%) brightness(1.06);
+  backdrop-filter: blur(14px) saturate(190%) brightness(1.06);
+}
+:root:where(.dark, .dim) :is(.tabbar, .fab.fab-round) {
+  --lg-edge: rgb(255 255 255 / 0.5);
+  --lg-edge-soft: rgb(255 255 255 / 0.1);
+  --lg-depth: rgb(255 255 255 / 0.14);
+  --lg-shadow: rgb(0 0 0 / 0.55);
+  -webkit-backdrop-filter: blur(14px) saturate(170%) brightness(0.92);
+  backdrop-filter: blur(14px) saturate(170%) brightness(0.92);
+}
 .tabbar {
   background:
-    linear-gradient(var(--glass-2), var(--glass-2)),
-    color-mix(in oklab, var(--background) 58%, transparent);
+    linear-gradient(180deg, rgb(255 255 255 / 0.12), transparent 55%),
+    color-mix(in oklab, var(--background) 62%, transparent);
   box-shadow:
-    0 0 0 1px var(--glass-b),
-    inset 0 1px 0 var(--glass-hi),
-    0 18px 40px -14px rgb(0 0 0 / 0.5);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
+    inset 0 0 0 0.5px var(--lg-edge-soft),
+    inset 0 -10px 18px -14px var(--lg-depth),
+    inset 0 8px 16px -12px var(--lg-depth),
+    0 10px 30px -10px var(--lg-shadow),
+    0 2px 6px -2px var(--lg-shadow);
 }
+/* contorno especular: uma borda de 1px pintada por gradiente (luz no alto à esquerda, reflexo menor embaixo à direita) */
+.tabbar::before,
+.fab.fab-round::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    125deg,
+    var(--lg-edge),
+    var(--lg-edge-soft) 26%,
+    transparent 46%,
+    transparent 62%,
+    var(--lg-edge-soft) 82%,
+    var(--lg-edge)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+/* lente do item ativo: vidro mais claro que a barra, com o próprio brilho */
 .tabbar-on {
-  background: color-mix(in oklab, var(--background) 80%, transparent);
+  background: color-mix(in oklab, var(--foreground) 7%, transparent);
   box-shadow:
-    inset 0 1px 3px rgb(0 0 0 / 0.28),
-    0 0 0 1px var(--glass-b);
+    inset 0 1px 0.5px -0.5px var(--lg-edge),
+    inset 0 -1px 0.5px -0.5px var(--lg-edge-soft),
+    inset 0 0 0 0.5px var(--lg-edge-soft),
+    0 4px 12px -6px var(--lg-shadow);
 }
+/* o "+": vidro tingido de verde (o tintColor do GlassView); o tom de baixo segura o contraste do ícone */
 .fab.fab-round {
+  background:
+    radial-gradient(120% 90% at 30% 15%, rgb(255 255 255 / 0.35), transparent 55%),
+    color-mix(in oklab, var(--primary) 82%, transparent);
   box-shadow:
-    0 16px 32px -12px var(--primary),
-    inset 0 0 0 1px rgb(255 255 255 / 0.18),
-    inset 0 1px 0 rgb(255 255 255 / 0.45);
+    inset 0 -8px 14px -10px rgb(0 0 0 / 0.35),
+    0 12px 28px -10px color-mix(in oklab, var(--primary) 70%, transparent),
+    0 2px 6px -2px var(--lg-shadow);
 }
 /* Hero: grafite escuro com brilho verde e trama de pontos, nos dois temas */
 .hero {

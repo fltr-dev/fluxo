@@ -138,7 +138,7 @@ export function MobileNav({ signOut, badges, accounts, accountsOpen: initialOpen
   const on = at < 0 ? MOBILE.length : at
   const tab = (i: number) =>
     cn(
-      "relative z-10 flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium text-muted-foreground transition-[color,transform] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-95",
+      "relative z-10 flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium text-foreground/70 transition-[color,transform] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-95",
       i === on && "text-primary [--duo-o:0.35]",
     )
   return (
