@@ -141,7 +141,7 @@ export default async function InvestmentsPage({ searchParams }: PageProps<"/inve
       </section>
 
       <section className="hero rim grid gap-3.5 rounded-[26px] px-5 pt-6 pb-[18px] md:px-[26px]" aria-label="Evolução da carteira">
-        <CardHead icon={ChartLine} title="Evolução da Carteira" description="Patrimônio × valor aplicado, ou rentabilidade acumulada × índices" />
+        <CardHead icon={ChartLine} title="Evolução da Carteira" description="Rentabilidade acumulada × índices, ou patrimônio × valor aplicado" />
         <EvolutionChart data={pts.slice(1)} />
       </section>
 

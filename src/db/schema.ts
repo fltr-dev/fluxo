@@ -78,6 +78,8 @@ export const balanceSnapshots = pgTable(
     accountId: integer().notNull().references(() => accounts.id, { onDelete: "cascade" }),
     date: date({ mode: "string" }).notNull(),
     balance: money("balance").notNull(),
+    // Saldo de fim de mês reconstruído por `npm run backfill` antes do 1º saldo real; o script apaga e regrava só estes
+    estimated: boolean().notNull().default(false),
   },
   (t) => [unique().on(t.accountId, t.date)],
 )
@@ -153,8 +155,8 @@ export const investmentTargets = pgTable("investment_targets", {
 })
 
 /**
- * Séries de mercado para comparar a carteira: CDI (taxa diária, % a.d.), IPCA (variação mensal, %, no dia 1 do mês)
- * e IBOV (pontos no fechamento do mês, no dia 1 do mês).
+ * Séries de mercado para comparar a carteira: CDI (taxa diária, % a.d.), IPCA e POUPANCA (variação mensal, %,
+ * no dia 1 do mês), IBOV (pontos) e DOLAR (PTAX, R$/US$) no fechamento do mês, no dia 1 do mês.
  */
 export const marketSeries = pgTable(
   "market_series",

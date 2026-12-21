@@ -1,5 +1,5 @@
 {
-  "id": "3feea19f-8063-43dc-a434-d5ee632c5b86",
+  "id": "77bf34e9-9d75-4949-b046-44c9156c33f4",
   "prevId": "7fcb3181-3a0f-48dc-a88f-5a3f8e04197d",
   "version": "7",
   "dialect": "postgresql",
@@ -246,6 +246,13 @@
           "type": "numeric(14, 2)",
           "primaryKey": false,
           "notNull": true
+        },
+        "estimated": {
+          "name": "estimated",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {},
@@ -1193,12 +1200,6 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
-        },
-        "icon": {
-          "name": "icon",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "archived": {
           "name": "archived",

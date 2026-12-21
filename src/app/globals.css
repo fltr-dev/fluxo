@@ -212,6 +212,12 @@ aside[data-collapsed="true"] .nav-on {
   --inv-fundos: #9333ea;
   --inv-etf: #ea580c;
   --inv-outros: #71717a;
+  /* índices da Evolução da carteira, nesta ordem (pares vizinhos validados para daltonismo; os três primeiros, todos os pares) */
+  --idx-cdi: #2a78d6;
+  --idx-ibov: #eb6834;
+  --idx-ipca: #1baf7a;
+  --idx-poupanca: #eda100;
+  --idx-dolar: #e87ba4;
   --radius: 0.75rem; /* botões 12px, cards (2xl) ~22px */
   --sidebar: transparent;
   --sidebar-foreground: #3f3f46; /* zinc-700 */
@@ -271,6 +277,11 @@ aside[data-collapsed="true"] .nav-on {
     --inv-fundos: #9333ea;
     --inv-etf: #ea580c;
     --inv-outros: #a1a1aa;
+    --idx-cdi: #3987e5;
+    --idx-ibov: #d95926;
+    --idx-ipca: #199e70;
+    --idx-poupanca: #c98500;
+    --idx-dolar: #d55181;
     --sidebar: transparent;
     --sidebar-foreground: #d4d4d8; /* zinc-300 */
     --sidebar-primary: var(--primary);
@@ -501,6 +512,38 @@ html[data-busy] :is([data-slot="sheet-content"], [data-slot="dialog-content"]) :
   animation-delay: 250ms;
 }
 
+/* Séries do gráfico de Evolução: reveladas da esquerda para a direita por recorte. `backwards` aplica o recorte já no
+   primeiro quadro, então a linha nunca aparece inteira antes de animar (o desenho do Recharts piscava). */
+@keyframes chart-reveal {
+  from {
+    clip-path: inset(-12px 100% -12px -12px);
+  }
+  to {
+    clip-path: inset(-12px -12px -12px -12px);
+  }
+}
+.chart-reveal {
+  animation: chart-reveal var(--reveal-duration, 700ms) cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms) backwards;
+}
+/* O ponto no fim da linha fica fora do recorte: surge (com o atraso inline) quando a linha chega até ele */
+@keyframes chart-dot {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+.chart-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chart-dot 220ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chart-reveal,
+  .chart-dot {
+    animation: none;
+  }
+}
+
 /* Contorno de luz do hero (fixo): a borda pega a luz verde no canto do valor, apaga ao longo do card e termina
    num violeta leve, a cor do fim da linha do gráfico */
 .rim::before {
@@ -652,6 +695,12 @@ html[data-busy] :is([data-slot="sheet-content"], [data-slot="dialog-content"]) :
   --muted: rgb(255 255 255 / 0.08);
   --muted-foreground: #a1a1aa;
   --border: rgb(255 255 255 / 0.12);
+  /* o hero é sempre escuro: índices da Evolução nos tons do tema escuro */
+  --idx-cdi: #3987e5;
+  --idx-ibov: #d95926;
+  --idx-ipca: #199e70;
+  --idx-poupanca: #c98500;
+  --idx-dolar: #d55181;
   --income: #4ade80;
   --expense: #fb7185;
   --duo-o: 0.22;
