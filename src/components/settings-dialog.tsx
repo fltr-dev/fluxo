@@ -4,7 +4,7 @@ import { Tip } from "@/components/ui/tooltip"
 import { Bell, Cloud, Info, KeyRound, Monitor, Moon, Palette, Sun, type LucideIcon } from "@/components/icons"
 import { createContext, useActionState, useContext, useMemo, useState } from "react"
 import { updateCredentials } from "@/app/(app)/settings-actions"
-import { DevBadge, FormActions } from "@/components/bits"
+import { DevBadge, fieldClass, FormActions } from "@/components/bits"
 import { Logo } from "@/components/logo"
 import { NotificationSettings, type NotifyProps } from "@/components/notification-settings"
 import { Button } from "@/components/ui/button"
@@ -25,6 +25,11 @@ const SECTIONS: { id: SettingsSection; label: string; icon: LucideIcon }[] = [
 
 const THEME_ICON: Record<ThemeId, LucideIcon> = { system: Monitor, light: Sun, dim: Cloud, dark: Moon }
 
+/** Rótulo de seção em mono maiúsculo, o mesmo de Limites e do painel do dia no Calendário. */
+const OVERLINE = "font-mono text-[10.5px] leading-[14px] font-medium tracking-[0.09em] text-muted-foreground uppercase"
+/** Lista ou caixa de vidro dentro do modal (linhas separadas por `border-b`). */
+const GLASS_BOX = "rounded-2xl border border-(--glass-b) bg-(--glass)"
+
 type AppInfo = { name: string; version: string; company: string; dev?: boolean; commit?: string }
 type Props = {
   /** `name`: o que aparece (nome salvo ou, sem ele, o usuário); `savedName`: o nome salvo, "" = nenhum. */
@@ -39,6 +44,30 @@ type Props = {
 const Ctx = createContext<{ open: (section?: SettingsSection) => void; demo: boolean }>({ open: () => {}, demo: false })
 /** Abre o modal de Configurações de qualquer lugar (menu do perfil, rodapé da sidebar, menu do celular); `demo`: sessão somente leitura. */
 export const useSettings = () => useContext(Ctx)
+
+// Cores fixas de cada fundo (as de globals.css), para a prévia não seguir o tema atual
+const SWATCH = {
+  light: { bg: "#f3f3f1", card: "#fcfcfb", ink: "#0a0a0b" },
+  dim: { bg: "#232326", card: "#2c2c30", ink: "#fafafa" },
+  dark: { bg: "#0b0b0c", card: "#18181b", ink: "#f4f4f5" },
+}
+
+/** Mini tela do fundo: barra lateral, um título e dois cartões, com o destaque na cor primária. */
+const MiniScreen = ({ t, className }: { t: keyof typeof SWATCH; className?: string }) => {
+  const c = SWATCH[t]
+  return (
+    <span className={cn("absolute inset-0 grid grid-cols-[22%_1fr] gap-1.5 p-1.5", className)} style={{ background: c.bg }}>
+      <span className="rounded-[3px]" style={{ background: c.card }} />
+      <span className="grid content-start gap-1.5">
+        <span className="h-1.5 w-1/2 rounded-full opacity-70" style={{ background: c.ink }} />
+        <span className="flex h-5 items-end rounded-[4px] p-1" style={{ background: c.card }}>
+          <span className="h-1 w-1/3 rounded-full bg-primary" />
+        </span>
+        <span className="h-3.5 rounded-[4px]" style={{ background: c.card }} />
+      </span>
+    </span>
+  )
+}
 
 export function SettingsProvider({ children, ...props }: Props) {
   const [open, setOpen] = useState(false)
@@ -57,10 +86,10 @@ export function SettingsProvider({ children, ...props }: Props) {
     <Ctx.Provider value={api}>
       {children}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[calc(100svh-2rem)] gap-0 overflow-hidden p-0 sm:max-w-3xl">
+        <DialogContent className="max-h-[calc(100svh-2rem)] gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-3xl">
           <div className="grid min-h-0 md:min-h-[30rem] md:grid-cols-[13.5rem_minmax(0,1fr)]">
-            <div className="flex flex-col gap-1 border-b bg-muted/40 p-3 md:border-r md:border-b-0 md:p-4">
-              <DialogTitle className="px-2 pt-1 pb-2 text-base font-semibold md:pb-3">Configurações</DialogTitle>
+            <div className="flex flex-col gap-1 border-b border-(--glass-b) bg-foreground/[0.025] p-3 md:border-r md:border-b-0 md:p-4">
+              <DialogTitle className="px-2 pt-1 pb-2 text-lg font-semibold tracking-[-0.01em] md:pb-4">Configurações</DialogTitle>
               <DialogDescription className="sr-only">Conta, aparência, avisos e informações do sistema</DialogDescription>
               <nav className="-mx-1 flex gap-1 overflow-x-auto px-1 md:flex-col" aria-label="Seções">
                 {SECTIONS.map(({ id, label, icon: Icon }) => (
@@ -70,11 +99,12 @@ export function SettingsProvider({ children, ...props }: Props) {
                     aria-current={section === id ? "page" : undefined}
                     onClick={() => setSection(id)}
                     className={cn(
-                      "flex h-9 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
-                      section === id && "bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                      "flex h-10 shrink-0 items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-muted-foreground outline-none transition-colors duration-150 hover:bg-(--glass-2) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
+                      // o mesmo marcador do item ativo da sidebar: vidro que esquenta para o verde a partir do ícone
+                      section === id && "nav-on text-foreground",
                     )}
                   >
-                    <Icon className="size-4" />
+                    <Icon className={cn("size-[18px]", section === id && "text-primary")} />
                     {label}
                   </button>
                 ))}
@@ -82,7 +112,7 @@ export function SettingsProvider({ children, ...props }: Props) {
               <p className="mt-auto hidden justify-items-center gap-0.5 pt-6 text-center text-xs text-muted-foreground md:grid">
                 {props.app.company}
                 <span className="flex items-center gap-1.5">
-                  <span className="tabular-nums">Versão {props.app.version}</span>
+                  <span className="num">Versão {props.app.version}</span>
                   {props.app.dev && <DevBadge />}
                 </span>
               </p>
@@ -102,9 +132,22 @@ export function SettingsProvider({ children, ...props }: Props) {
 
 function Heading({ title, value }: { title: string; value?: string }) {
   return (
-    <div className="mb-3 grid gap-0.5">
-      <h3 className="text-sm font-semibold">{title}</h3>
+    <div className="grid gap-1">
+      <h3 className="font-heading text-base font-semibold tracking-[-0.01em]">{title}</h3>
       {value && <p className="text-sm text-muted-foreground">{value}</p>}
+    </div>
+  )
+}
+
+/** Subtítulo dentro de uma seção: overline mono, com a escolha atual à direita ou uma dica embaixo. */
+function Sub({ title, value, hint, className }: { title: string; value?: string; hint?: string; className?: string }) {
+  return (
+    <div className={cn("mb-3 grid gap-1", className)}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h4 className={OVERLINE}>{title}</h4>
+        {value && <span className="text-xs font-medium">{value}</span>}
+      </div>
+      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
     </div>
   )
 }
@@ -113,45 +156,54 @@ function Heading({ title, value }: { title: string; value?: string }) {
 function Appearance({ theme: initialTheme, primary: initialPrimary }: { theme: ThemeId; primary: PrimaryId }) {
   const [theme, setTheme] = useState(initialTheme)
   const [primary, setPrimary] = useState(initialPrimary)
-  const themeLabel = THEMES.find((t) => t.id === theme)!.label
   const primaryLabel = PRIMARIES.find((p) => p.id === primary)!.label
   // O modal só abre no cliente, então dá para ler o estilo direto da classe no <html> (o cookie serve ao SSR)
   const [dots, setDots] = useState(() => document.documentElement.classList.contains("privacy-dots"))
 
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-7">
+      <Heading title="Aparência" value="Vale para este aparelho e fica salva neste navegador." />
+
       <section>
-        <Heading title="Fundo" value={themeLabel} />
-        <div role="radiogroup" aria-label="Fundo" className="flex gap-1">
+        <Sub title="Fundo" />
+        {/* prévia de cada fundo numa mini tela; no celular só o texto embaixo, para as 4 caberem */}
+        <div role="group" aria-label="Fundo" className="grid grid-cols-4 gap-2 sm:gap-3">
           {THEMES.map(({ id, label }) => {
             const Icon = THEME_ICON[id]
             const on = theme === id
             return (
-              <Tip key={id} label={label}>
               <button
+                key={id}
                 type="button"
-                role="radio"
-                aria-checked={on}
-                aria-label={label}
+                aria-pressed={on}
                 onClick={() => {
                   setTheme(id)
                   applyTheme(id)
                 }}
-                className={cn(
-                  "grid size-10 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
-                  on && "bg-muted text-primary hover:text-primary",
-                )}
+                className="group grid cursor-pointer gap-1.5 rounded-xl text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               >
-                <Icon className="size-[18px]" />
+                <span aria-hidden className={cn("relative aspect-[16/10] overflow-hidden rounded-[10px] border transition-[border-color,box-shadow] duration-200", on ? "border-transparent ring-2 ring-primary" : "border-(--glass-b) group-hover:border-foreground/25")}>
+                  {id === "system" ? (
+                    <>
+                      <MiniScreen t="light" />
+                      <MiniScreen t="dark" className="[clip-path:polygon(100%_0,100%_100%,0_100%)]" />
+                    </>
+                  ) : (
+                    <MiniScreen t={id} />
+                  )}
+                </span>
+                <span className={cn("flex items-center gap-1.5 text-[13px] font-medium", on ? "text-foreground" : "text-muted-foreground")}>
+                  <Icon className={cn("size-3.5 max-sm:hidden", on && "text-primary")} />
+                  {label}
+                </span>
               </button>
-              </Tip>
             )
           })}
         </div>
       </section>
 
       <section>
-        <Heading title="Cor de Destaque" value={primaryLabel} />
+        <Sub title="Cor de Destaque" value={primaryLabel} />
         <div role="radiogroup" aria-label="Cor de destaque" className="flex flex-wrap gap-1">
           {PRIMARIES.map((p) => {
             const on = primary === p.id
@@ -166,7 +218,11 @@ function Appearance({ theme: initialTheme, primary: initialPrimary }: { theme: T
                   setPrimary(p.id)
                   applyPrimary(p.id)
                 }}
-                className={cn("grid size-10 place-items-center rounded-lg outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50", on && "bg-muted")}
+                className={cn(
+                  "grid size-10 place-items-center rounded-xl outline-none transition-colors duration-150 hover:bg-(--glass-2) focus-visible:ring-2 focus-visible:ring-ring/50",
+                  // o mesmo estado ativo do .seg: vidro mais claro, contorno e sombra curta
+                  on && "bg-(--glass-2) shadow-[inset_0_0_0_1px_var(--glass-b),0_4px_14px_-6px_rgb(0_0_0/0.35)]",
+                )}
               >
                 <span className="grid size-[18px] place-items-center rounded-full border-2" style={{ borderColor: p.vivid }}>
                   {on && <span className="size-1.5 rounded-full" style={{ background: p.vivid }} />}
@@ -179,7 +235,7 @@ function Appearance({ theme: initialTheme, primary: initialPrimary }: { theme: T
       </section>
 
       <section>
-        <Heading title="Modo Privado" value="Como os valores ficam escondidos ao tocar no olho" />
+        <Sub title="Modo Privado" hint="Como os valores ficam escondidos ao tocar no olho" />
         <div role="radiogroup" aria-label="Modo privado" className="flex flex-wrap gap-2">
           {[
             { id: false, label: "Desfocar" },
@@ -196,26 +252,26 @@ function Appearance({ theme: initialTheme, primary: initialPrimary }: { theme: T
                 setCookie("privacy-style", o.id ? "dots" : null)
               }}
               className={cn(
-                "grid w-36 gap-1 rounded-lg border p-3 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50",
-                dots === o.id && "border-primary bg-primary/5 hover:bg-primary/5",
+                GLASS_BOX,
+                "grid w-40 gap-1.5 p-3.5 text-left outline-none transition-colors duration-150 hover:bg-(--glass-2) focus-visible:ring-2 focus-visible:ring-ring/50",
+                dots === o.id && "border-primary/40 bg-primary/[0.08] hover:bg-primary/[0.08]",
               )}
             >
-              <span className="text-base font-semibold tabular-nums" aria-hidden>
+              <span className="num text-base font-semibold" aria-hidden>
                 R$ {o.id ? "••••••" : <span className="inline-block blur-[5px] select-none">1.234,56</span>}
               </span>
-              <span className="text-sm text-muted-foreground">{o.label}</span>
+              <span className={cn("text-sm text-muted-foreground", dots === o.id && "font-medium text-primary")}>{o.label}</span>
             </button>
           ))}
         </div>
       </section>
-
-      <p className="text-xs text-muted-foreground">A aparência vale para este aparelho e fica salva neste navegador.</p>
     </div>
   )
 }
 
-const input =
-  "h-9 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 dark:bg-input/30"
+// Campo de vidro (o fieldClass de bits com o fundo e o contorno do vidro); 16px no celular para o iOS não dar zoom
+const input = cn(fieldClass, "h-10 rounded-xl border-(--glass-b) bg-(--glass) text-base shadow-none disabled:cursor-not-allowed disabled:opacity-60 md:text-sm dark:bg-(--glass)")
+const label = "grid gap-1.5 text-[13px] font-medium"
 
 const hint = "text-xs font-normal text-muted-foreground"
 
@@ -227,16 +283,16 @@ function Account({ user }: { user: Props["user"] }) {
     return (
       <div className="grid max-w-md gap-4">
         <Heading title="Conta" value="Seu nome e o login de entrada" />
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className={label}>
           Nome
           <input disabled defaultValue={user.name} className={input} />
         </label>
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className={label}>
           Usuário
           <input disabled defaultValue={user.email} className={input} />
           <span className={hint}>Usado só para entrar.</span>
         </label>
-        <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">A demonstração é somente leitura: o nome, o login e a senha dela não podem ser alterados.</p>
+        <p className="rounded-2xl border border-dashed border-(--glass-b) p-4 text-sm text-muted-foreground">A demonstração é somente leitura: o nome, o login e a senha dela não podem ser alterados.</p>
       </div>
     )
   return (
@@ -251,33 +307,36 @@ function Account({ user }: { user: Props["user"] }) {
     >
       <div className="grid max-w-md gap-4">
       <Heading title="Conta" value="Seu nome e o login de entrada" />
-      <label className="grid gap-1.5 text-sm font-medium">
+      <Sub title="Perfil" className="mt-2 mb-0" />
+      <label className={label}>
         Nome
         <input name="name" maxLength={60} defaultValue={user.savedName} placeholder={user.email} autoComplete="given-name" className={input} />
         <span className={hint}>Aparece na saudação e no menu.</span>
       </label>
-      <label className="grid gap-1.5 text-sm font-medium">
+      {/* o que vem daqui para baixo pede a senha atual e encerra as sessões; o nome, acima, salva direto */}
+      <Sub title="Login" className="mt-3 mb-0" />
+      <label className={label}>
         Usuário
         <input name="username" required minLength={3} maxLength={64} defaultValue={user.email} autoComplete="username" className={input} />
         <span className={hint}>Usado só para entrar.</span>
       </label>
-      <label className="grid gap-1.5 text-sm font-medium">
+      <label className={label}>
         Senha atual
         <input name="currentPassword" type="password" required={loginChanged} autoComplete="current-password" className={input} />
         <span className={hint}>Necessária para trocar o usuário ou a senha.</span>
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className={label}>
           Nova senha
           <input name="newPassword" type="password" minLength={8} maxLength={200} autoComplete="new-password" placeholder="Opcional" className={input} />
         </label>
-        <label className="grid gap-1.5 text-sm font-medium">
+        <label className={label}>
           Confirmar nova senha
           <input name="confirmPassword" type="password" maxLength={200} autoComplete="new-password" className={input} />
         </label>
       </div>
       {state && "error" in state && (
-        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {state.error}
         </p>
       )}
@@ -286,7 +345,7 @@ function Account({ user }: { user: Props["user"] }) {
           {state.ok}
         </p>
       )}
-      <p className="text-xs text-muted-foreground">
+      <p className={cn("text-xs", loginChanged ? "font-medium text-warning" : "text-muted-foreground")}>
         {loginChanged
           ? "Ao salvar, você sai de todos os aparelhos e entra de novo com o login novo. A senha fica guardada só como hash (scrypt)."
           : "Trocar só o nome não pede senha e não encerra a sessão."}
@@ -307,19 +366,20 @@ function About({ app }: { app: AppInfo }) {
       <div className="flex items-center gap-4">
         <Logo className="size-14 rounded-2xl [&_svg]:size-7" />
         <div className="grid">
-          <span className="text-lg font-semibold tracking-tight">{app.name}</span>
+          {/* wordmark: Geist 800, -0.03em, sempre em minúsculas */}
+          <span className="text-xl font-extrabold tracking-[-0.03em]">{app.name}</span>
           <span className="text-sm text-muted-foreground">Controle financeiro pessoal</span>
         </div>
       </div>
-      <dl className="grid max-w-sm gap-2.5 text-sm">
+      <dl className={cn(GLASS_BOX, "grid max-w-sm text-sm")}>
         {[
           ["Versão", app.version],
           ...(app.commit ? [["Build", app.commit]] : []),
           ["Desenvolvido por", app.company],
         ].map(([k, v]) => (
-          <div key={k} className="flex justify-between gap-4 border-b pb-2.5 last:border-0">
-            <dt className="text-muted-foreground">{k}</dt>
-            <dd className="font-medium tabular-nums">{v}</dd>
+          <div key={k} className="flex items-center justify-between gap-4 border-b border-(--glass-b) px-3.5 py-3 last:border-0">
+            <dt className={OVERLINE}>{k}</dt>
+            <dd className={cn("font-medium", k !== "Desenvolvido por" && "num")}>{v}</dd>
           </div>
         ))}
       </dl>

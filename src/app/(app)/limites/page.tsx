@@ -100,16 +100,16 @@ export default async function LimitsPage({ searchParams }: PageProps<"/limites">
             ].map((k) => (
               <div key={k.label} className="grid content-start gap-2 px-4 py-4 shadow-[-1px_0_0_var(--glass-b),0_-1px_0_var(--glass-b)] sm:gap-2.5 sm:px-5 sm:py-[18px]">
                 <span className="flex items-center gap-2.5">
-                  <IconCircle icon={k.icon} color={k.color} className="size-[34px] rounded-[10px] max-sm:hidden" />
+                  <IconCircle icon={k.icon} color={k.color} className="size-7 shrink-0 rounded-[9px] sm:size-[34px] sm:rounded-[10px] [&_svg]:size-3.5 sm:[&_svg]:size-4" />
                   <span className={OVERLINE}>{k.label}</span>
                 </span>
-                <span className={cn("num text-[19px] font-semibold tracking-[-0.03em] sm:text-[23px]", k.cls)}>{hide(k.value)}</span>
+                <span className={cn("num text-[19px] font-semibold tracking-[-0.03em] max-[359px]:text-[17px] sm:text-[23px]", k.cls)}>{hide(k.value)}</span>
                 <span className="text-xs text-muted-foreground">{k.hint}</span>
               </div>
             ))}
             <div className="grid content-start gap-2 px-4 py-4 shadow-[-1px_0_0_var(--glass-b),0_-1px_0_var(--glass-b)] sm:gap-2.5 sm:px-5 sm:py-[18px]">
               <span className="flex items-center gap-2.5">
-                <IconCircle icon={Gauge} color="#0ea5e9" className="size-[34px] rounded-[10px] max-sm:hidden" />
+                <IconCircle icon={Gauge} color="#0ea5e9" className="size-7 shrink-0 rounded-[9px] sm:size-[34px] sm:rounded-[10px] [&_svg]:size-3.5 sm:[&_svg]:size-4" />
                 <span className={OVERLINE}>Situação</span>
               </span>
               <span className="flex flex-wrap gap-1.5">

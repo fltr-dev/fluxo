@@ -88,9 +88,10 @@ export function RuleForm({ rule, accounts, options }: Props) {
       {rule.id && <input type="hidden" name="id" value={rule.id} />}
       <fieldset className="grid gap-1.5">
         <legend className="mb-1.5 text-sm font-medium">Descrição da transação</legend>
-        <div className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-[3px]">
+        {/* o mesmo trilho de vidro do `.seg`, com rádios (o `.seg` só acende por aria-current/pressed) */}
+        <div className="grid grid-cols-4 gap-0.5 rounded-xl border border-(--glass-b) bg-(--glass) p-[3px]">
           {(Object.keys(MATCH_SHORT) as MatchType[]).map((v) => (
-            <label key={v} className="flex h-8 cursor-pointer items-center justify-center rounded-md px-0.5 text-center text-xs font-medium whitespace-nowrap sm:text-[13px] text-muted-foreground has-checked:bg-card has-checked:text-foreground has-checked:shadow-sm">
+            <label key={v} className="flex h-8 cursor-pointer items-center justify-center rounded-[9px] px-0.5 text-center text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 hover:text-foreground has-checked:bg-(--glass-2) has-checked:text-foreground has-checked:shadow-[inset_0_0_0_1px_var(--glass-b),0_4px_14px_-6px_rgb(0_0_0/0.35)] has-focus-visible:ring-3 has-focus-visible:ring-ring/35 sm:text-[13px]">
               <input type="radio" name="matchType" value={v} checked={matchType === v} onChange={() => setMatchType(v)} className="sr-only" />
               {MATCH_SHORT[v]}
             </label>
@@ -124,7 +125,7 @@ export function RuleForm({ rule, accounts, options }: Props) {
         </Field>
       </div>
       {transfer ? (
-        <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+        <p className="rounded-xl border border-(--glass-b) bg-(--glass-2) px-3 py-2 text-sm text-muted-foreground">
           Marca como transferência, sem categoria: fica fora de receitas, despesas e limites. Vale para entradas e saídas.
         </p>
       ) : (
@@ -136,21 +137,21 @@ export function RuleForm({ rule, accounts, options }: Props) {
         <input type="number" name="priority" min={0} max={10000} value={priority} onChange={(e) => setPriority(e.target.value)} className={cn(fieldClass, "w-28")} />
       </Field>
 
-      <section className="grid gap-3 rounded-xl border bg-muted/40 p-4" aria-live="polite">
+      <section className="grid gap-3 rounded-2xl border border-(--glass-b) bg-(--glass-2) p-4" aria-live="polite">
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 text-sm font-medium">
             <Eye className="size-4" />
             Prévia
             {loading && <LoaderCircle className="size-3.5 animate-spin text-muted-foreground" aria-label="Calculando" />}
           </span>
-          <span className="rounded-full bg-income/10 px-2 py-0.5 text-xs font-medium text-income tabular-nums">{preview?.total ?? 0} transações</span>
+          <span className="tag border-primary/40 bg-primary/12 text-primary">{preview?.total ?? 0} transações</span>
         </div>
         {preview && preview.total > 0 ? (
           <>
             <p className="text-sm">
-              <span className="font-medium tabular-nums">{preview.change}</span> {transfer ? "virarão transferência" : "serão recategorizadas"}
+              <span className="num font-medium">{preview.change}</span> {transfer ? "virarão transferência" : "serão recategorizadas"}
               {preview.user > 0 && (
-                <span className="text-muted-foreground"> · <span className="tabular-nums">{preview.user}</span> categorizadas por você (mantidas)</span>
+                <span className="text-muted-foreground"> · <span className="num">{preview.user}</span> categorizadas por você (mantidas)</span>
               )}
             </p>
             <ul className="grid text-sm">
@@ -174,7 +175,7 @@ export function RuleForm({ rule, accounts, options }: Props) {
         <input type="checkbox" name="apply" defaultChecked className="mt-0.5 size-4 accent-primary" />
         <span className="grid">
           <span className="font-medium">
-            Aplicar às {preview?.change ? <span className="tabular-nums">{preview.change} </span> : ""}transações existentes
+            Aplicar às {preview?.change ? <span className="num">{preview.change} </span> : ""}transações existentes
           </span>
           <span className="text-xs text-muted-foreground">Sem marcar, a regra vale só para as transações novas. As categorizadas por você nunca mudam.</span>
         </span>

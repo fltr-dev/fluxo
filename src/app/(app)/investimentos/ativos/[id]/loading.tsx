@@ -1,47 +1,64 @@
-import { SkButton, SkCardHead, SkChart, SkLine, SkPage, SkTabs } from "@/components/skeletons"
+import { SkButton, SkChart, SkLine, SkPage, SkTabs } from "@/components/skeletons"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+
+// Cabeçalho de card do Grafite (CardHead): ícone 36px + título + descrição, e a ação à direita quando há
+const SkHead = ({ title, description, action }: { title: string; description: string; action?: string }) => (
+  <div className="flex flex-wrap items-center justify-between gap-3">
+    <span className="flex items-center gap-3">
+      <Skeleton className="size-9 shrink-0 rounded-[11px]" />
+      <span className="grid gap-1.5">
+        <SkLine className={title} />
+        <SkLine className={`h-3 ${description}`} />
+      </span>
+    </span>
+    {action && <Skeleton className={`h-8 rounded-lg ${action}`} />}
+  </div>
+)
 
 export default function Loading() {
   return (
     <SkPage>
-      <Skeleton className="-ml-2 h-7 w-20 justify-self-start rounded-lg" />
-
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3.5">
           <Skeleton className="size-[52px] shrink-0 rounded-[10px]" />
           <div className="grid min-w-0 gap-1">
-            <SkLine className="h-8 w-56" />
+            <SkLine className="h-8 w-56 md:h-9" />
             <div className="flex gap-1.5">
-              {["w-20", "w-16", "w-14"].map((w, i) => (
-                <Skeleton key={i} className={`h-5 rounded-md ${w}`} />
+              {["w-24", "w-16", "w-14"].map((w, i) => (
+                <Skeleton key={i} className={`h-[22px] rounded-[7px] ${w}`} />
               ))}
             </div>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <div className="grid justify-items-end">
-            <SkLine className="h-9 w-36" />
+            <SkLine className="h-9 w-36 sm:h-10 sm:w-40" />
             <SkLine className="h-4 w-40" />
           </div>
+          <SkButton className="w-36" />
           <SkButton className="w-20" />
           <SkButton className="w-36" />
         </div>
       </div>
 
-      <section className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border ring-1 ring-border sm:grid-cols-3 xl:grid-cols-5">
+      {/* faixa de resumo de vidro (Posição): 1 + 2×2 no celular, 3 colunas no sm, 5 no xl */}
+      <section className="glass grid grid-cols-2 overflow-hidden rounded-[22px] sm:grid-cols-3 xl:grid-cols-5">
         {Array.from({ length: 5 }, (_, i) => (
-          <div key={i} className={i === 0 ? "grid content-start gap-1 bg-card px-4 py-3.5 max-sm:col-span-2" : "grid content-start gap-1 bg-card px-4 py-3.5"}>
-            <SkLine className="h-4 w-20" />
-            <SkLine className="h-7 w-28" />
+          <div key={i} className={`grid content-start gap-2 px-4 py-4 shadow-[-1px_0_0_var(--glass-b),0_-1px_0_var(--glass-b)] sm:gap-2.5 sm:px-5 sm:py-[18px]${i === 0 ? " max-sm:col-span-2" : ""}`}>
+            <span className="flex items-center gap-2.5">
+              <Skeleton className="size-7 shrink-0 rounded-[9px] sm:size-[34px] sm:rounded-[10px]" />
+              <SkLine className="h-3 w-20" />
+            </span>
+            <SkLine className="h-6 w-28 sm:h-7 sm:w-32" />
             <SkLine className="h-4 w-24" />
           </div>
         ))}
       </section>
 
       <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
-        <Card className="gap-4 px-5 py-5">
-          <SkCardHead title="w-24" description="w-80" />
+        <section className="hero rim grid content-start gap-4 rounded-[26px] p-[22px]">
+          <SkHead title="w-24" description="w-80" />
           <div className="grid gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-1.5">
@@ -53,11 +70,11 @@ export default function Loading() {
             </div>
             <SkChart className="h-[240px]" />
           </div>
-        </Card>
-        <Card className="gap-4 px-5 py-5">
-          <SkCardHead title="w-24" description="w-56" />
-          <div className="grid gap-1.5">
-            <Skeleton className="h-3 rounded-full" />
+        </section>
+        <Card className="gap-4 p-[22px]">
+          <SkHead title="w-24" description="w-56" />
+          <div className="grid gap-2.5">
+            <Skeleton className="h-2.5 rounded-full" />
             <SkLine className="h-4 w-44" />
           </div>
           <div className="grid">
@@ -73,27 +90,27 @@ export default function Loading() {
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
         <Card className="gap-0 py-0">
-          <div className="px-5 pt-5 pb-3">
-            <SkCardHead title="w-36" description="w-64" />
+          <div className="px-[22px] pt-[22px] pb-4">
+            <SkHead title="w-36" description="w-64" />
           </div>
-          <div className="flex h-9 items-center border-y bg-muted/40 px-5">
-            <SkLine className="h-4 w-12" />
+          <div className="flex h-9 items-center border-y bg-foreground/[0.03] px-[22px]">
+            <SkLine className="h-3 w-12" />
           </div>
           {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="flex min-h-12 items-center gap-3 border-t border-border/60 px-5 py-2">
+            <div key={i} className="flex min-h-12 items-center gap-3 border-t border-border/60 px-[22px] py-2">
               <SkLine className="w-20" />
-              <Skeleton className="h-5 w-16 rounded-md" />
+              <Skeleton className="h-[22px] w-16 rounded-[7px]" />
               <SkLine className="ml-auto w-24" />
             </div>
           ))}
         </Card>
-        <Card className="gap-3 px-5 py-5">
-          <SkCardHead title="w-24" description="w-32" action="w-16" />
+        <Card className="gap-3 p-[22px]">
+          <SkHead title="w-24" description="w-32" action="w-16" />
           <div className="grid">
             {Array.from({ length: 4 }, (_, i) => (
               <div key={i} className="flex min-h-11 items-center gap-2.5 border-t py-1.5 first:border-0">
-                <SkLine className="w-20" />
-                <Skeleton className="h-5 w-20 rounded-md" />
+                <SkLine className="w-[84px]" />
+                <Skeleton className="h-[22px] w-20 rounded-[7px]" />
                 <SkLine className="ml-auto w-20" />
               </div>
             ))}

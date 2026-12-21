@@ -8,6 +8,7 @@ import { NotificationBell, type BellItem } from "@/components/notification-bell"
 import { PageTransition } from "@/components/page-transition"
 import { PullToRefresh } from "@/components/pull-to-refresh"
 import { Breadcrumb, MobileNav, PrivacyToggle, SyncButton, TopBar } from "@/components/shell-client"
+import { CardAccounts } from "@/components/card-accounts"
 import { CofyProvider } from "@/components/cofy/store"
 import { SettingsProvider } from "@/components/settings-dialog"
 import { Sidebar } from "@/components/sidebar"
@@ -63,6 +64,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       primary={primaryFromCookie(jar.get("primary")?.value) ?? DEFAULT_PRIMARY}
       notify={{ settings: notify ?? DEFAULT_NOTIFY, configured: pushConfigured(), publicKey: vapidPublicKey(), demo }}
     >
+      <CardAccounts ids={accounts.filter((a) => a.type === "CREDIT_CARD").map((a) => a.id)}>
       <CofyProvider demo={demo}>
       <div className="flex min-h-svh" style={demo ? ({ "--demo-bar": "1.875rem" } as React.CSSProperties) : undefined}>
         <Sidebar
@@ -125,6 +127,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           dev={APP.dev} />
       </div>
       </CofyProvider>
+      </CardAccounts>
     </SettingsProvider>
   )
 }

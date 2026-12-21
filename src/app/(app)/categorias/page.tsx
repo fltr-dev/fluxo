@@ -1,5 +1,6 @@
 import { asc, isNotNull, sql } from "drizzle-orm"
-import { ArrowRight, ChevronRight, Lock, Merge, Pencil, Plus, Tag, Tags, Trash2 } from "@/components/icons"
+import { ArrowLeftRight, ArrowRight, ChevronRight, Lock, Merge, Pencil, Plus, Tag, Tags, Trash2 } from "@/components/icons"
+import { CardHead } from "@/app/(app)/investimentos/shared"
 import { Tip } from "@/components/ui/tooltip"
 import Link from "next/link"
 import { redirect } from "next/navigation"
@@ -10,7 +11,7 @@ import { FormSelect, SubcategorySelect } from "@/components/form-select"
 import { RouteDialog, RouteSheet } from "@/components/route-overlay"
 import { SwipeRow, type RowAction } from "@/components/swipe-row"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
 import { db, pluggyCategoryMap, transactions } from "@/db"
 import { monthEnd, monthOf, monthStart, today } from "@/lib/domain/dates"
 import { brl } from "@/lib/format"
@@ -25,6 +26,12 @@ const TABS = [
   ["INCOME", "Receitas"],
   ["ARCHIVED", "Arquivadas"],
 ] as const
+
+const OVERLINE = "font-mono text-[10.5px] leading-[14px] font-medium tracking-[0.09em] text-muted-foreground uppercase"
+
+const CatIcon = ({ name, icon, color, className }: { name?: string | null; icon?: string | null; color: string; className?: string }) => (
+  <IconCircle icon={categoryIcon(name, icon)} color={color} className={cn("size-8 rounded-[10px] [&_svg]:size-4", className)} />
+)
 
 async function createAndClose(form: FormData) {
   "use server"
@@ -122,103 +129,107 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/categ
       </PageTitle>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <Card className="gap-3">
-          <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-            <nav className="inline-flex gap-0.5 rounded-lg bg-muted p-[3px]" aria-label="Tipo de categoria">
+        <Card className="gap-0 pb-0">
+          {/* segmentado de vidro (o de Proventos e Relatórios), com a contagem de cada aba em mono */}
+          <div className="px-5 pb-4">
+            <nav className="seg max-w-full overflow-x-auto" aria-label="Tipo de categoria">
               {TABS.map(([k, l]) => (
-                <Link
-                  key={k}
-                  href={withParams(sp, { tipo: k === "EXPENSE" ? undefined : k })}
-                  aria-current={tab === k ? "page" : undefined}
-                  className={cn("inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground hover:text-foreground", tab === k && "bg-card text-foreground shadow-sm")}
-                >
+                <Link key={k} href={withParams(sp, { tipo: k === "EXPENSE" ? undefined : k })} aria-current={tab === k ? "page" : undefined} className="shrink-0 gap-1.5 whitespace-nowrap">
                   {l}
-                  <span className="text-xs text-muted-foreground tabular-nums">{count(k)}</span>
+                  <span className="num text-[11px] text-muted-foreground">{count(k)}</span>
                 </Link>
               ))}
             </nav>
-            <span className="hidden text-xs text-muted-foreground sm:block">Valores do mês atual</span>
-          </CardHeader>
-          <CardContent className="grid">
-            {visible.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">Nada por aqui.</p>}
-            {visible.map((p) => (
-              <details key={p.id} className="group border-b last:border-0">
-                <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                  <SwipeRow {...categoryActions(p.id, p.archived, `/categorias${withParams(sp, { editar: p.id })}`, retireHref(p.id), txCount(p))} title={p.name} description={`${p.subs.length} subcategorias`}>
-                  <div className="flex items-center gap-3 py-3">
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
-                  <IconCircle icon={categoryIcon(p.name, p.icon)} color={p.color} className="size-9" />
-                  <span className="grid min-w-0 flex-1">
-                    <span className={cn("truncate font-medium", p.archived && "text-muted-foreground line-through")}>{p.name}</span>
-                    <span className="text-xs text-muted-foreground">{p.subs.length} subcategorias</span>
-                  </span>
-                  <span className="text-sm font-medium tabular-nums">{hide(monthTotal.get(p.id) ? brl(monthTotal.get(p.id)!) : "—")}</span>
-                  <Tip label={`Editar ${p.name}`}><Link href={`/categorias${withParams(sp, { editar: p.id })}`} className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label={`Editar ${p.name}`}>
-                    <Pencil />
-                  </Link></Tip>
-                  </div>
-                  </SwipeRow>
-                </summary>
-                <ul className="grid gap-0.5 pb-3 pl-[4.25rem]">
-                  {p.subs.map((s) => (
-                    <li key={s.id} className={cn("flex h-8 items-center gap-2.5 rounded-md px-2 text-sm", s.archived && "text-muted-foreground line-through")}>
-                      <span className="size-2 rounded-full opacity-60" style={{ background: p.color }} />
-                      {s.name}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ))}
-            {tab === "EXPENSE" && (
-              <div className="flex items-center gap-3 pt-3 pl-7">
-                <IconCircle icon={Lock} color="#f59e0b" className="size-9" />
-                <span className="grid min-w-0 flex-1">
-                  <span className="font-medium">A categorizar</span>
-                  <span className="text-xs text-muted-foreground">Categoria do sistema · não pode ser editada</span>
-                </span>
-                <Link href="/transacoes?ver=uncategorized&periodo=12m" className={buttonVariants({ variant: "outline", size: "sm" })}>{status.uncategorized} transações</Link>
-              </div>
-            )}
-            {suggestions.length > 0 && (
-              <section className="mt-3 grid gap-1 border-t pt-3" aria-labelledby="sugestoes">
-                <h3 id="sugestoes" className="text-xs font-medium text-muted-foreground">Sugestões</h3>
-                {suggestions.map((c) => (
-                  <form key={c.name} action={addSuggestion} className="flex items-center gap-3 py-2 pl-7">
-                    <input type="hidden" name="name" value={c.name} />
-                    <IconCircle icon={categoryIcon(c.name, c.icon)} color={c.color} className="size-9 opacity-70" />
+          </div>
+          <div className={cn(OVERLINE, "flex h-9 items-center justify-between gap-3 border-t bg-foreground/[0.03] pr-14 pl-5")}>
+            <span>Categoria</span>
+            <span>No mês</span>
+          </div>
+          {visible.length === 0 && <p className="border-t py-8 text-center text-sm text-muted-foreground">Nada por aqui.</p>}
+          {visible.map((p) => (
+            <details key={p.id} className="group border-t">
+              <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                <SwipeRow {...categoryActions(p.id, p.archived, `/categorias${withParams(sp, { editar: p.id })}`, retireHref(p.id), txCount(p))} title={p.name} description={`${p.subs.length} subcategorias`}>
+                  <div className="flex items-center gap-3 py-3 pr-4 pl-5 transition-colors hover:bg-foreground/[0.03]">
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
+                    <CatIcon name={p.name} icon={p.icon} color={p.color} />
                     <span className="grid min-w-0 flex-1">
-                      <span className="truncate font-medium">{c.name}</span>
-                      <span className="truncate text-xs text-muted-foreground">{c.subs.join(", ")}</span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className={cn("truncate text-sm font-medium", p.archived && "text-muted-foreground")}>{p.name}</span>
+                        {p.archived && <span className="tag shrink-0">Arquivada</span>}
+                      </span>
+                      <span className="text-xs text-muted-foreground"><span className="num">{p.subs.length}</span> subcategorias</span>
                     </span>
-                    <Button type="submit" variant="outline" size="sm">
-                      <Plus />
-                      Adicionar
-                    </Button>
-                  </form>
+                    <span className={cn("num text-sm font-medium", !monthTotal.get(p.id) && "text-muted-foreground")}>{hide(monthTotal.get(p.id) ? brl(monthTotal.get(p.id)!) : "—")}</span>
+                    <Tip label={`Editar ${p.name}`}><Link href={`/categorias${withParams(sp, { editar: p.id })}`} className={buttonVariants({ variant: "ghost", size: "icon-sm" })} aria-label={`Editar ${p.name}`}>
+                      <Pencil />
+                    </Link></Tip>
+                  </div>
+                </SwipeRow>
+              </summary>
+              {/* recuo alinha as subcategorias ao nome (20 + 16 + 12 + 32 + 12 − 8 de padding do item) */}
+              <ul className="grid gap-0.5 pr-4 pb-3 pl-[84px]">
+                {p.subs.map((s) => (
+                  <li key={s.id} className={cn("flex h-8 items-center gap-2.5 rounded-lg px-2 text-sm", s.archived && "text-muted-foreground")}>
+                    <span className="size-2 shrink-0 rounded-full opacity-60" style={{ background: p.color }} />
+                    <span className="truncate">{s.name}</span>
+                    {s.archived && <span className="tag shrink-0">Arquivada</span>}
+                    <span className="num ml-auto shrink-0 text-xs text-muted-foreground">{txBySub.get(s.id) ?? 0} {(txBySub.get(s.id) ?? 0) === 1 ? "transação" : "transações"}</span>
+                  </li>
                 ))}
-              </section>
-            )}
-          </CardContent>
+              </ul>
+            </details>
+          ))}
+          {tab === "EXPENSE" && (
+            <div className="flex items-center gap-3 border-t py-3 pr-4 pl-12">
+              <IconCircle icon={Lock} color="var(--warning)" className="size-8 rounded-[10px] [&_svg]:size-4" />
+              <span className="grid min-w-0 flex-1">
+                <span className="text-sm font-medium">A categorizar</span>
+                <span className="text-xs text-muted-foreground">Categoria do sistema · não pode ser editada</span>
+              </span>
+              <Link href="/transacoes?ver=uncategorized&periodo=12m" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                <span className="num">{status.uncategorized}</span> transações
+              </Link>
+            </div>
+          )}
+          {suggestions.length > 0 && (
+            <section className="grid border-t" aria-labelledby="sugestoes">
+              <h3 id="sugestoes" className={cn(OVERLINE, "flex h-9 items-center bg-foreground/[0.03] px-5")}>Sugestões</h3>
+              {suggestions.map((c) => (
+                <form key={c.name} action={addSuggestion} className="flex items-center gap-3 border-t py-2.5 pr-4 pl-12">
+                  <input type="hidden" name="name" value={c.name} />
+                  <CatIcon name={c.name} icon={c.icon} color={c.color} className="opacity-70" />
+                  <span className="grid min-w-0 flex-1">
+                    <span className="truncate text-sm font-medium">{c.name}</span>
+                    <span className="truncate text-xs text-muted-foreground">{c.subs.join(", ")}</span>
+                  </span>
+                  <Button type="submit" variant="outline" size="sm">
+                    <Plus />
+                    Adicionar
+                  </Button>
+                </form>
+              ))}
+            </section>
+          )}
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-semibold">Mapeamento Pluggy</CardTitle>
-            <p className="text-sm text-muted-foreground">Categoria enviada pela Pluggy → sua subcategoria. Vale quando nenhuma regra nem a IA resolvem.</p>
-          </CardHeader>
-          <CardContent className="grid max-h-[640px] overflow-y-auto">
+        <Card className="gap-0 pb-0">
+          <div className="px-5 pb-4">
+            <CardHead icon={ArrowLeftRight} title="Mapeamento Pluggy" description="Categoria enviada pela Pluggy → sua subcategoria. Vale quando nenhuma regra nem a IA resolvem." />
+          </div>
+          <div className="grid max-h-[640px] overflow-y-auto border-t">
             {pluggyNames.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Nenhuma categoria da Pluggy vista ainda.</p>}
             {pluggyNames.map((name) => (
-              <form key={name} action={setPluggyMapping} className="grid gap-1 border-b py-2.5 last:border-0">
+              <form key={name} action={setPluggyMapping} className="grid gap-1.5 border-b px-5 py-3 last:border-0">
                 <input type="hidden" name="pluggyCategory" value={name} />
-                <span className="font-mono text-xs text-muted-foreground">{name}</span>
+                <span className="tag max-w-full justify-self-start"><span className="min-w-0 truncate">{name}</span></span>
                 <span className="flex items-center gap-2">
                   <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" />
                   <SubcategorySelect name="subcategoryId" options={options} defaultValue={String(mapBy.get(name) ?? "")} emptyLabel="Não mapear" autoSubmit size="sm" aria-label={`Mapeamento de ${name}`} />
                 </span>
               </form>
             ))}
-          </CardContent>
+          </div>
         </Card>
       </div>
 
@@ -299,13 +310,13 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/categ
             </form>
 
             <section className="grid gap-2">
-              <h3 className="text-sm font-medium">Subcategorias</h3>
-              <ul className="grid rounded-xl border">
+              <h3 className={OVERLINE}>Subcategorias</h3>
+              <ul className="grid overflow-hidden rounded-2xl border border-(--glass-b) bg-(--glass-2)">
                 {editing.subs.map((s) => (
                   <li key={s.id} className="flex items-center gap-2 border-b p-2 last:border-0">
                     <form action={updateCategory} className="flex flex-1 items-center gap-2">
                       <input type="hidden" name="id" value={s.id} />
-                      <input name="name" defaultValue={s.name} required maxLength={200} aria-label="Nome da subcategoria" className={cn(fieldClass, "h-8", s.archived && "text-muted-foreground line-through")} />
+                      <input name="name" defaultValue={s.name} required maxLength={200} aria-label="Nome da subcategoria" className={cn(fieldClass, "h-8", s.archived && "text-muted-foreground")} />
                       <Button type="submit" variant="ghost" size="sm">Salvar</Button>
                     </form>
                     {!s.archived && txCount(s) > 0 ? (

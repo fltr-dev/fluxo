@@ -13,7 +13,7 @@ export default function Loading() {
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="grid content-start gap-2 px-4 py-4 shadow-[-1px_0_0_var(--glass-b),0_-1px_0_var(--glass-b)] sm:gap-2.5 sm:px-5 sm:py-[18px]">
             <span className="flex items-center gap-2.5">
-              <Skeleton className="size-[34px] rounded-[10px] max-sm:hidden" />
+              <Skeleton className="size-7 shrink-0 rounded-[9px] sm:size-[34px] sm:rounded-[10px]" />
               <SkLine className="h-3 w-20" />
             </span>
             {i < 3 ? <SkLine className="h-6 w-28 sm:h-7 sm:w-32" /> : <span className="flex gap-1.5"><Skeleton className="h-[22px] w-24 rounded-[7px]" /><Skeleton className="h-[22px] w-12 rounded-[7px]" /></span>}

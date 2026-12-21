@@ -2,17 +2,28 @@ import { eq } from "drizzle-orm"
 import { refresh } from "next/cache"
 import { z } from "zod"
 import { requireUser } from "@/auth"
-import { fieldClass, Money, PageTitle, hide } from "@/components/bits"
+import { CardHead } from "@/app/(app)/investimentos/shared"
+import { AccountAvatar } from "@/components/account-avatar"
+import { fieldClass, IconCircle, Money, PageTitle, hide } from "@/components/bits"
 import { MonthlyExpenseChart } from "@/components/charts"
+import { ArrowUpRight, ChartColumn, Landmark, PiggyBank, ShieldCheck, Target, Wallet } from "@/components/icons"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
 import { accounts, db, reserveSettings } from "@/db"
+import { accountSubline } from "@/lib/account-types"
+import { accountLook } from "@/lib/banks"
 import { fd, parseForm } from "@/lib/form"
 import { brl, num1, pct } from "@/lib/format"
 import { listAccounts, reserveOverview } from "@/lib/queries"
 import { cn } from "@/lib/utils"
 
 const TYPE_LABEL = { CHECKING: "Corrente", CREDIT_CARD: "Cartão de crédito", SAVINGS_INVESTMENT: "Investimento", CASH: "Dinheiro" }
+
+const OVERLINE = "font-mono text-[10.5px] leading-[14px] font-medium tracking-[0.09em] text-muted-foreground uppercase"
+// célula da faixa de resumo do Grafite (a de Limites e Relatórios)
+const CELL = "grid content-start gap-2 px-4 py-4 shadow-[-1px_0_0_var(--glass-b),0_-1px_0_var(--glass-b)] sm:gap-2.5 sm:px-5 sm:py-[18px]"
+// opção de alvo: vidro neutro; escolhida, no tom da cor de destaque (como os chips ativos de Transações)
+const OPTION = "flex cursor-pointer items-start gap-3 rounded-2xl border border-(--glass-b) bg-(--glass) p-4 transition-colors hover:bg-(--glass-2) has-checked:border-primary/40 has-checked:bg-primary/10"
 
 async function saveSettings(form: FormData) {
   "use server"
@@ -43,121 +54,111 @@ export default async function ReservePage() {
     <div className="grid gap-5">
       <PageTitle title="Reserva de Emergência" description="Quantos meses de despesa você cobre com as contas marcadas como reserva." />
 
-      <Card className="gap-0 py-0">
-        <CardContent className="grid gap-5 p-6">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="grid gap-0.5">
-              <span className="text-sm font-medium text-muted-foreground">Cobertura atual</span>
-              <span className="flex items-baseline gap-2">
-                <span className="text-4xl font-semibold tracking-tight tabular-nums">{r.coverageMonths == null ? "—" : num1(r.coverageMonths)}</span>
-                <span className="text-muted-foreground">meses de despesa</span>
-              </span>
+      {/* hero do Grafite (o momento da tela): a cobertura em meses e a barra até o alvo, uma marca por mês */}
+      <section className="hero rim grid gap-5 rounded-[26px] px-5 pt-6 pb-[22px] md:px-[26px]" aria-label="Cobertura da reserva">
+        <CardHead icon={ShieldCheck} title="Cobertura Atual" description="Saldo da reserva ÷ despesa média mensal">
+          {missing > 0 ? (
+            <span className="tag">Faltam <span className="num">{hide(brl(missing))}</span> para o alvo</span>
+          ) : (
+            <span className="tag tag-up">Alvo atingido</span>
+          )}
+        </CardHead>
+        <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <span className="num text-[32px] leading-none font-semibold tracking-[-0.04em] md:text-[40px]">{r.coverageMonths == null ? "—" : num1(r.coverageMonths)}</span>
+          <span className="text-sm text-muted-foreground">meses de despesa cobertos</span>
+        </span>
+        <div className="grid gap-2">
+          <div className="relative">
+            <div className="h-2.5 overflow-hidden rounded-full bg-foreground/8" role="progressbar" aria-valuenow={Math.round(r.pct * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso da reserva">
+              <div className="bar-fill h-full rounded-full bg-linear-90 from-primary to-(--primary-2)" style={{ width: `${Math.min(100, r.pct * 100)}%` }} />
             </div>
-            {missing > 0 ? (
-              <span className="rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-warning">Faltam <span className="tabular-nums">{hide(brl(missing))}</span> para o alvo</span>
-            ) : (
-              <span className="rounded-full bg-income/10 px-2.5 py-0.5 text-xs font-medium text-income">Alvo atingido</span>
-            )}
+            {Array.from({ length: ticks - 1 }, (_, i) => (
+              <span key={i} aria-hidden className="absolute inset-y-0 w-[3px] -translate-x-1/2 bg-background" style={{ left: `${((i + 1) / ticks) * 100}%` }} />
+            ))}
           </div>
-          <div className="grid gap-1.5">
-            <div className="relative">
-              <div className="h-3 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(r.pct * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso da reserva">
-                <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, r.pct * 100)}%` }} />
-              </div>
-              {Array.from({ length: ticks - 1 }, (_, i) => (
-                <span key={i} className="absolute -top-0.5 h-4 w-0.5 -translate-x-1/2 bg-card" style={{ left: `${((i + 1) / ticks) * 100}%` }} />
-              ))}
-            </div>
-            <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
-              <span>0</span>
-              <span className="font-medium text-foreground">{r.settings.targetMode === "MONTHS" ? `${r.settings.targetMonths} meses · alvo` : hide(`${brl(r.target)} · alvo`)}</span>
-            </div>
+          <div className="num flex justify-between text-xs text-muted-foreground">
+            <span>0</span>
+            <span className="font-medium text-foreground">{r.settings.targetMode === "MONTHS" ? `${r.settings.targetMonths} meses · alvo` : hide(`${brl(r.target)} · alvo`)}</span>
           </div>
-        </CardContent>
-        <div className="grid border-t sm:grid-cols-4">
-          {[
-            ["Saldo da reserva", brl(r.balance), `${r.accounts.length} conta(s) marcada(s)`],
-            ["Alvo", brl(r.target), r.settings.targetMode === "MONTHS" ? `${r.settings.targetMonths} × despesa média` : "valor fixo"],
-            ["Falta", brl(missing), `${pct(r.pct)} do alvo atingido`],
-            ["Despesa média mensal", brl(r.avgMonthlyExpense), "últimos 12 meses fechados"],
-          ].map(([label, value, hint], i) => (
-            <div key={label} className={cn("grid gap-0.5 px-5 py-4", i > 0 && "border-t sm:border-t-0 sm:border-l")}>
-              <span className="text-sm font-medium text-muted-foreground">{label}</span>
-              <span className="text-lg font-semibold tracking-tight tabular-nums">{hide(value)}</span>
-              <span className="text-xs text-muted-foreground">{hint}</span>
-            </div>
-          ))}
         </div>
-      </Card>
+      </section>
+
+      {/* faixa de resumo do Grafite (2×2 no celular) */}
+      <section className="glass grid grid-cols-2 overflow-hidden rounded-[22px] sm:grid-cols-4" aria-label="Resumo da reserva">
+        {[
+          { label: "Saldo da reserva", icon: PiggyBank, color: "var(--primary)", value: brl(r.balance), hint: r.accounts.length === 1 ? "1 conta marcada" : `${r.accounts.length} contas marcadas` },
+          { label: "Alvo", icon: Target, color: "#0ea5e9", value: brl(r.target), hint: r.settings.targetMode === "MONTHS" ? `${r.settings.targetMonths} × despesa média` : "valor fixo" },
+          { label: "Falta", icon: Wallet, color: missing > 0 ? "var(--warning)" : "var(--income)", value: brl(missing), hint: `${pct(r.pct)} do alvo atingido`, cls: missing > 0 ? "text-warning" : "text-income" },
+          { label: "Despesa média mensal", icon: ArrowUpRight, color: "var(--expense)", value: brl(r.avgMonthlyExpense), hint: "últimos 12 meses fechados" },
+        ].map((k) => (
+          <div key={k.label} className={CELL}>
+            <span className="flex items-center gap-2.5">
+              <IconCircle icon={k.icon} color={k.color} className="size-7 shrink-0 rounded-[9px] sm:size-[34px] sm:rounded-[10px] [&_svg]:size-3.5 sm:[&_svg]:size-4" />
+              <span className={OVERLINE}>{k.label}</span>
+            </span>
+            <span className={cn("num text-[19px] font-semibold tracking-[-0.03em] max-[359px]:text-[17px] sm:text-[23px]", k.cls)}>{hide(k.value)}</span>
+            <span className="text-xs text-muted-foreground">{k.hint}</span>
+          </div>
+        ))}
+      </section>
 
       <form action={saveSettings} className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-semibold">Contas da Reserva</CardTitle>
-            <p className="text-sm text-muted-foreground">A reserva soma o saldo atual das contas marcadas.</p>
-          </CardHeader>
-          <CardContent className="grid">
+        <Card className="gap-0 pb-0">
+          <div className="px-5 pb-4">
+            <CardHead icon={Landmark} title="Contas da Reserva" description="A reserva soma o saldo atual das contas marcadas." />
+          </div>
+          <div className="border-t">
             {active.map((a) => (
-              <label key={a.id} className="flex cursor-pointer items-center gap-3 border-b py-3 last:border-0">
+              <label key={a.id} className="flex min-h-14 cursor-pointer items-center gap-3 border-b px-5 py-2.5 transition-colors last:border-0 hover:bg-(--glass-2)">
+                <AccountAvatar look={accountLook(a)} size={36} className="rounded-[10px]" />
                 <span className="grid min-w-0 flex-1">
                   <span className="truncate text-sm font-medium">{a.name}</span>
-                  <span className="text-xs text-muted-foreground">{TYPE_LABEL[a.type]} · {a.institution ?? "manual"}</span>
+                  <span className="truncate text-xs text-muted-foreground">{TYPE_LABEL[a.type]} · {accountSubline(a)}</span>
                 </span>
                 <Money value={a.balance} className="text-sm font-medium" />
-                <input type="checkbox" name="reserveAccountIds" value={a.id} defaultChecked={a.isEmergencyReserve} className="size-4 accent-primary" aria-label={`Compõe a reserva: ${a.name}`} />
+                <input type="checkbox" name="reserveAccountIds" value={a.id} defaultChecked={a.isEmergencyReserve} className="size-4 shrink-0 cursor-pointer accent-primary" aria-label={`Compõe a reserva: ${a.name}`} />
               </label>
             ))}
-          </CardContent>
+          </div>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-semibold">Alvo da Reserva</CardTitle>
-            <p className="text-sm text-muted-foreground">Escolha como definir o valor ideal.</p>
-          </CardHeader>
-          <CardContent className="grid gap-3">
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border p-4 has-checked:border-primary has-checked:bg-primary/5">
-              <input type="radio" name="targetMode" value="MONTHS" defaultChecked={r.settings.targetMode === "MONTHS"} className="mt-0.5 size-4 accent-primary" />
-              <span className="grid flex-1 gap-2.5">
-                <span className="grid">
-                  <span className="text-sm font-medium">Meses de despesa média</span>
-                  <span className="text-xs text-muted-foreground">Acompanha automaticamente seu custo de vida.</span>
-                </span>
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <input type="number" name="targetMonths" required min={1} max={60} defaultValue={r.settings.targetMonths} aria-label="Meses" className={cn(fieldClass, "w-20 text-center tabular-nums")} />
-                  meses × <span className="tabular-nums">{hide(brl(r.avgMonthlyExpense))}</span>
-                </span>
+        <Card className="gap-4 p-5">
+          <CardHead icon={Target} title="Alvo da Reserva" description="Escolha como definir o valor ideal." />
+          <label className={OPTION}>
+            <input type="radio" name="targetMode" value="MONTHS" defaultChecked={r.settings.targetMode === "MONTHS"} className="mt-0.5 size-4 cursor-pointer accent-primary" />
+            <span className="grid flex-1 gap-2.5">
+              <span className="grid">
+                <span className="text-sm font-medium">Meses de despesa média</span>
+                <span className="text-xs text-muted-foreground">Acompanha automaticamente seu custo de vida.</span>
               </span>
-            </label>
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border p-4 has-checked:border-primary has-checked:bg-primary/5">
-              <input type="radio" name="targetMode" value="FIXED" defaultChecked={r.settings.targetMode === "FIXED"} className="mt-0.5 size-4 accent-primary" />
-              <span className="grid flex-1 gap-2.5">
-                <span className="grid">
-                  <span className="text-sm font-medium">Valor fixo</span>
-                  <span className="text-xs text-muted-foreground">Um valor em reais que não muda com as despesas.</span>
-                </span>
-                <input type="number" name="targetAmount" min="0" step="0.01" defaultValue={r.settings.targetAmount ?? ""} placeholder="R$ 0,00" aria-label="Valor fixo do alvo" className={cn(fieldClass, "max-w-52")} />
+              <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                <input type="number" name="targetMonths" required min={1} max={60} defaultValue={r.settings.targetMonths} aria-label="Meses" className={cn(fieldClass, "num w-20 text-center")} />
+                meses × <span className="num">{hide(brl(r.avgMonthlyExpense))}</span>
               </span>
-            </label>
-            <Button type="submit" className="h-9 justify-self-end">Salvar</Button>
-          </CardContent>
+            </span>
+          </label>
+          <label className={OPTION}>
+            <input type="radio" name="targetMode" value="FIXED" defaultChecked={r.settings.targetMode === "FIXED"} className="mt-0.5 size-4 cursor-pointer accent-primary" />
+            <span className="grid flex-1 gap-2.5">
+              <span className="grid">
+                <span className="text-sm font-medium">Valor fixo</span>
+                <span className="text-xs text-muted-foreground">Um valor em reais que não muda com as despesas.</span>
+              </span>
+              <input type="number" name="targetAmount" min="0" step="0.01" defaultValue={r.settings.targetAmount ?? ""} placeholder="R$ 0,00" aria-label="Valor fixo do alvo" className={cn(fieldClass, "num max-w-52")} />
+            </span>
+          </label>
+          <Button type="submit" className="justify-self-end">Salvar reserva</Button>
         </Card>
       </form>
 
-      <Card>
-        <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-          <div className="grid gap-1">
-            <CardTitle className="font-semibold">Despesa Mensal · Últimos 12 Meses</CardTitle>
-            <p className="text-sm text-muted-foreground">Base da média. Exclui transferências e transações ignoradas.</p>
-          </div>
+      <Card className="gap-4 p-5">
+        <CardHead icon={ChartColumn} title="Despesa Mensal · Últimos 12 Meses" description="Base da média. Exclui transferências e transações ignoradas.">
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className="w-4 border-t-2 border-dashed border-primary" />
-            Média <span className="tabular-nums">{hide(brl(r.avgMonthlyExpense))}</span>
+            Média <span className="num">{hide(brl(r.avgMonthlyExpense))}</span>
           </span>
-        </CardHeader>
-        <CardContent>
-          <MonthlyExpenseChart data={r.expenseByMonth} average={r.avgMonthlyExpense} />
-        </CardContent>
+        </CardHead>
+        <MonthlyExpenseChart data={r.expenseByMonth} average={r.avgMonthlyExpense} />
       </Card>
     </div>
   )
