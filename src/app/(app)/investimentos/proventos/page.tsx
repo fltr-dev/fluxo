@@ -1,3 +1,4 @@
+import { Seg, SegLink } from "@/components/seg"
 import { CalendarClock, ChartColumn, Coins, Percent, Trash2, TrendingUp, Trophy } from "@/components/icons"
 import Link from "next/link"
 import { Bar, Delta, Empty, IconCircle, hide } from "@/components/bits"
@@ -102,13 +103,13 @@ export default async function IncomePage({ searchParams }: PageProps<"/investime
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-3">
               <CardHead icon={TrendingUp} title="Pagamentos" description="Anunciados primeiro, depois os já recebidos" />
               {/* segmentado de vidro, o mesmo do período no Resumo */}
-              <nav className="seg max-w-full overflow-x-auto" aria-label="Tipo de provento">
+              <Seg as="nav" className="max-w-full overflow-x-auto" aria-label="Tipo de provento">
                 {TYPES.map((t) => (
-                  <Link key={t.key} href={href({ tipo: t.key === "ALL" ? undefined : t.key })} scroll={false} aria-current={t.key === type ? "true" : undefined}>
+                  <SegLink key={t.key} href={href({ tipo: t.key === "ALL" ? undefined : t.key })} scroll={false} aria-current={t.key === type ? "true" : undefined}>
                     {t.label}
-                  </Link>
+                  </SegLink>
                 ))}
-              </nav>
+              </Seg>
             </div>
             {/* Celular: lista empilhada, sem rolagem lateral */}
             <div className="md:hidden">

@@ -116,7 +116,7 @@ export default async function ReservePage() {
                   <span className="truncate text-xs text-muted-foreground">{TYPE_LABEL[a.type]} · {accountSubline(a)}</span>
                 </span>
                 <Money value={a.balance} className="text-sm font-medium" />
-                <input type="checkbox" name="reserveAccountIds" value={a.id} defaultChecked={a.isEmergencyReserve} className="size-4 shrink-0 cursor-pointer accent-primary" aria-label={`Compõe a reserva: ${a.name}`} />
+                <input type="checkbox" name="reserveAccountIds" value={a.id} defaultChecked={a.isEmergencyReserve} aria-label={`Compõe a reserva: ${a.name}`} />
               </label>
             ))}
           </div>
@@ -125,7 +125,7 @@ export default async function ReservePage() {
         <Card className="gap-4 p-5">
           <CardHead icon={Target} title="Alvo da Reserva" description="Escolha como definir o valor ideal." />
           <label className={OPTION}>
-            <input type="radio" name="targetMode" value="MONTHS" defaultChecked={r.settings.targetMode === "MONTHS"} className="mt-0.5 size-4 cursor-pointer accent-primary" />
+            <input type="radio" name="targetMode" value="MONTHS" defaultChecked={r.settings.targetMode === "MONTHS"} className="mt-0.5" />
             <span className="grid flex-1 gap-2.5">
               <span className="grid">
                 <span className="text-sm font-medium">Meses de despesa média</span>
@@ -138,7 +138,7 @@ export default async function ReservePage() {
             </span>
           </label>
           <label className={OPTION}>
-            <input type="radio" name="targetMode" value="FIXED" defaultChecked={r.settings.targetMode === "FIXED"} className="mt-0.5 size-4 cursor-pointer accent-primary" />
+            <input type="radio" name="targetMode" value="FIXED" defaultChecked={r.settings.targetMode === "FIXED"} className="mt-0.5" />
             <span className="grid flex-1 gap-2.5">
               <span className="grid">
                 <span className="text-sm font-medium">Valor fixo</span>

@@ -1,12 +1,13 @@
 "use client"
 
+import { Seg } from "@/components/seg"
 import { Tip } from "@/components/ui/tooltip"
 import { useEffect, useId, useState } from "react"
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts"
 import { Dot, Line as LegendLine, ToggleLegend, useSeriesToggle } from "@/components/chart-legend"
 import { brl, monthLabel, signedPct } from "@/lib/format"
 import { hide } from "@/components/bits"
-import { GlassCursor } from "@/components/charts"
+import { GlassCursor, replay } from "@/components/charts"
 import { cn } from "@/lib/utils"
 
 // Gráficos da tela de Investimentos. A carteira é sempre a linha forte no tom do texto; cada índice tem a sua cor
@@ -146,12 +147,6 @@ function SeriesChip({ label, color, dash, value, on, strong, onToggle }: { label
 export function EvolutionChart({ data, allowPct = true, height = 260 }: { data: EvolutionPoint[]; allowPct?: boolean; height?: number }) {
   // Abre em Rentabilidade; sem dois meses de rentabilidade (mas com saldo), abre no Patrimônio para não começar vazio
   const [mode, setMode] = useState<Mode>(() => (allowPct && data.filter((d) => d.acc != null).length >= 2 ? "pct" : "brl"))
-  // Janela da abertura: só as linhas montadas nela entram em sequência
-  const [intro, setIntro] = useState(true)
-  useEffect(() => {
-    const t = setTimeout(() => setIntro(false), INTRO_MS)
-    return () => clearTimeout(t)
-  }, [])
   const fillId = `evo-${useId().replace(/[^\w-]/g, "")}`
   // %: carteira × índices; R$: patrimônio × aplicado. Cada modo tem a sua legenda clicável.
   const money = useSeriesToggle(["value", "applied"])
@@ -162,6 +157,14 @@ export function EvolutionChart({ data, allowPct = true, height = 260 }: { data: 
   const available = INDEXES.filter((i) => rows.some((d) => d[i.key] != null))
   const last = rows[rows.length - 1]
   const lastIndex = rows.length - 1
+  // Janela da abertura, que se repete a cada período ou modo novo: só as linhas montadas nela entram em sequência
+  const entrance = mode + replay(rows)
+  const [entered, setEntered] = useState("")
+  const intro = entered !== entrance
+  useEffect(() => {
+    const t = setTimeout(() => setEntered(entrance), INTRO_MS)
+    return () => clearTimeout(t)
+  }, [entrance])
   const shown = available.filter((i) => on[i.key])
 
   const tooltip = ({ active, payload, label }: TipProps) => {
@@ -183,28 +186,20 @@ export function EvolutionChart({ data, allowPct = true, height = 260 }: { data: 
     <div className="grid gap-4">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         {allowPct && (
-          // Segmentado com o fundo do item ativo deslizando de um lado ao outro (como o marcador do menu)
-          <div className="relative grid grid-cols-2 rounded-lg bg-muted p-[3px] md:order-last md:inline-grid md:shrink-0" role="group" aria-label="Mostrar em">
-            <span
-              aria-hidden
-              className="absolute inset-y-[3px] left-[3px] w-[calc(50%-3px)] rounded-md border bg-card shadow-sm transition-transform duration-[220ms] ease-[cubic-bezier(.2,.7,.2,1)] motion-reduce:transition-none"
-              style={{ transform: mode === MODES[0].key ? undefined : "translateX(100%)" }}
-            />
+          // Segmentado: o fundo do item ativo desliza (`.seg` no globals.css)
+          <Seg className="grid! grid-cols-2 md:order-last md:shrink-0" role="group" aria-label="Mostrar em">
             {MODES.map((m) => (
               <button
                 key={m.key}
                 type="button"
                 aria-pressed={mode === m.key}
                 onClick={() => setMode(m.key)}
-                className={cn(
-                  "relative h-9 rounded-md px-3 text-xs font-semibold whitespace-nowrap text-muted-foreground transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/35 md:h-8",
-                  mode === m.key && "text-foreground",
-                )}
+                className="justify-center text-xs! whitespace-nowrap max-md:h-9!"
               >
                 {m.label}
               </button>
             ))}
-          </div>
+          </Seg>
         )}
         {pct ? (
           // As pílulas quebram em linhas. Rolagem lateral foi descartada: dentro do card arredondado com overflow-hidden o
@@ -238,7 +233,7 @@ export function EvolutionChart({ data, allowPct = true, height = 260 }: { data: 
               : "Ainda não há saldo registrado. Ele é gravado a cada sincronização."}
         </p>
       ) : (
-        <ComposedChart responsive className={cn(pct && "axis-public")} style={{ width: "100%", height }} data={rows} margin={{ top: 8, right: 6, left: 0, bottom: 0 }}>
+        <ComposedChart key={entrance} responsive className={cn(pct && "axis-public")} style={{ width: "100%", height }} data={rows} margin={{ top: 8, right: 6, left: 0, bottom: 0 }}>
           <defs>
             {/* a área da carteira some em direção à linha do zero (ou à base, em R$) */}
             <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
@@ -308,7 +303,7 @@ export function AllocationDonut({ data, total, size = 168, centerLabel }: { data
   }
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <PieChart width={size} height={size} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+      <PieChart key={replay(data)} className="chart-sweep" width={size} height={size} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
         <Pie
           data={data.length ? data : [{ key: "-", label: "—", color: "var(--muted)", value: 1 }]}
           dataKey="value"
@@ -388,14 +383,14 @@ export function MonthlyReturnsChart({ data, height = 200 }: { data: { month: str
   }
   return (
     <div className="grid gap-3">
-    <ComposedChart responsive className="axis-public" style={{ width: "100%", height }} data={rows} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+    <ComposedChart key={replay(rows)} responsive className="axis-public" style={{ width: "100%", height }} data={rows} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
       <CartesianGrid {...grid} />
       <XAxis dataKey="month" tickFormatter={monthLabel} tick={axis} axisLine={false} tickLine={false} tickMargin={8} minTickGap={8} />
       <YAxis tickFormatter={pctTick} tick={axis} axisLine={false} tickLine={false} width={48} />
       <Tooltip content={tooltip} cursor={<GlassCursor />} />
       <ReferenceLine y={0} stroke="var(--muted-foreground)" strokeOpacity={0.5} />
       {legend.isVisible("ret") && (
-        <Bar dataKey="ret" radius={[4, 4, 4, 4]} maxBarSize={22} isAnimationActive={false}>
+        <Bar dataKey="ret" radius={[4, 4, 4, 4]} maxBarSize={22}>
           {rows.map((d) => (
             <Cell key={d.month} fill={(d.ret ?? 0) >= 0 ? "var(--income)" : "var(--expense)"} />
           ))}
@@ -409,7 +404,7 @@ export function MonthlyReturnsChart({ data, height = 200 }: { data: { month: str
         activeDot={false}
         dot={({ cx, cy, index }) =>
           cx != null && cy != null && rows[index]?.cdi != null ? (
-            <g key={index}>
+            <g key={index} className="chart-dot" style={{ animationDelay: `${300 + index * 20}ms` }}>
               <path d={`M${cx - 13} ${cy} H${cx + 13}`} stroke="var(--card)" strokeWidth={5} strokeLinecap="round" />
               <path d={`M${cx - 13} ${cy} H${cx + 13}`} stroke="var(--foreground)" strokeWidth={2} strokeLinecap="round" />
             </g>
@@ -452,13 +447,13 @@ export function IncomeChart({ data, height = 240 }: { data: { month: string; fii
   }
   return (
     <div className="grid gap-3">
-      <BarChart responsive style={{ width: "100%", height }} data={data} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+      <BarChart key={replay(data)} responsive style={{ width: "100%", height }} data={data} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
         <CartesianGrid {...grid} />
         <XAxis dataKey="month" tickFormatter={monthLabel} tick={axis} axisLine={false} tickLine={false} tickMargin={8} minTickGap={8} />
         <YAxis tickFormatter={compactNum} tick={axis} axisLine={false} tickLine={false} width={48} />
         <Tooltip content={tooltip} cursor={<GlassCursor />} />
         {series.map((s, i) => (
-          <Bar key={s.key} dataKey={s.key} stackId="a" fill={s.color} maxBarSize={28} radius={i === series.length - 1 ? [4, 4, 0, 0] : 0} stroke="var(--card)" strokeWidth={1} isAnimationActive={false} />
+          <Bar key={s.key} dataKey={s.key} stackId="a" fill={s.color} maxBarSize={28} radius={i === series.length - 1 ? [4, 4, 0, 0] : 0} stroke="var(--card)" strokeWidth={1} />
         ))}
       </BarChart>
       <ToggleLegend isVisible={legend.isVisible} onToggle={legend.toggle} items={all.map((s) => ({ key: s.key, label: s.label, color: s.color, swatch: <Dot color={s.color} square /> }))} />
@@ -483,7 +478,7 @@ export function AllocationCard({ rows, total, count, ret }: { rows: Slice[]; tot
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
         <div className="relative mx-auto shrink-0 sm:mx-0" style={{ width: size, height: size }} onMouseLeave={() => setOn(null)}>
-          <PieChart width={size} height={size} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+          <PieChart key={replay(rows)} className="chart-sweep" width={size} height={size} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
             <Pie
               data={rows.length ? rows : [{ key: "-", label: "—", color: "var(--muted)", value: 1 }]}
               dataKey="value"

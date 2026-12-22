@@ -1,3 +1,4 @@
+import { Seg, SegLink } from "@/components/seg"
 import { DateInput } from "@/components/date-input"
 import { Calendar, CalendarDays, Check, CircleAlert, HandCoins, Link2, Pencil, Plus, Sparkles, Wallet } from "@/components/icons"
 import Link from "next/link"
@@ -266,12 +267,12 @@ async function PayDialog({ v, installmentId }: { v: DebtView; installmentId?: nu
           <fieldset className="grid gap-1.5">
             <legend className="mb-1 text-sm font-medium">Vincular a uma transação</legend>
             <label className="flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm">
-              <input type="radio" name="transactionId" value="" defaultChecked className="accent-primary" />
+              <input type="radio" name="transactionId" value="" defaultChecked />
               Não vincular
             </label>
             {matches.map((t) => (
               <label key={t.id} className="flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm">
-                <input type="radio" name="transactionId" value={t.id} className="accent-primary" />
+                <input type="radio" name="transactionId" value={t.id} />
                 <span className="min-w-0 flex-1 truncate" title={t.description}>{t.description}</span>
                 <span className="text-muted-foreground tabular-nums">{dateBR(t.date)}</span>
                 <b className="whitespace-nowrap tabular-nums">{hide(brl(-t.amount))}</b>
@@ -372,13 +373,13 @@ export default async function DebtsPage({ searchParams }: PageProps<"/dividas">)
 
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <section className="grid gap-3" aria-label="Dívidas">
-              <nav className="seg w-fit" aria-label="Filtro">
+              <Seg as="nav" className="w-fit" aria-label="Filtro">
                 {TABS.map((t) => (
-                  <Link key={t.id} href={t.id === "abertas" ? "/dividas" : `/dividas?aba=${t.id}`} aria-current={tab === t.id ? "page" : undefined}>
+                  <SegLink key={t.id} href={t.id === "abertas" ? "/dividas" : `/dividas?aba=${t.id}`} aria-current={tab === t.id ? "page" : undefined}>
                     {t.label}
-                  </Link>
+                  </SegLink>
                 ))}
-              </nav>
+              </Seg>
               {visible.length === 0 ? <Empty title={tab === "quitadas" ? "Nenhuma dívida quitada" : "Nada por aqui"} /> : visible.map((v) => <DebtCard key={v.debt.id} v={v} />)}
             </section>
 

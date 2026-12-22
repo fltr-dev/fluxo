@@ -1,3 +1,4 @@
+import { Seg, SegLink } from "@/components/seg"
 import { desc } from "drizzle-orm"
 import { Archive, Banknote, ChartPie, ChevronRight, CircleAlert, CircleCheck, CreditCard as CreditCardIcon, Landmark, Link2, Pencil, PiggyBank, Plus, RefreshCw, ShieldCheck, Wallet } from "@/components/icons"
 import { Tip } from "@/components/ui/tooltip"
@@ -200,13 +201,13 @@ export default async function ConnectionsPage({ searchParams }: PageProps<"/cont
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className={OVERLINE}>Ordenar por</h2>
-                <nav className="seg" aria-label="Ordenar contas">
+                <Seg as="nav" aria-label="Ordenar contas">
                   {(Object.keys(ACCOUNT_ORDERS) as (keyof typeof ACCOUNT_ORDERS)[]).map((k) => (
-                    <Link key={k} href={here({ ordem: k === "saldo" ? undefined : k })} scroll={false} aria-current={k === order ? "true" : undefined}>
+                    <SegLink key={k} href={here({ ordem: k === "saldo" ? undefined : k })} scroll={false} aria-current={k === order ? "true" : undefined}>
                       {ACCOUNT_ORDERS[k]}
-                    </Link>
+                    </SegLink>
                   ))}
-                </nav>
+                </Seg>
               </div>
               {groups.map((g) => (
                 <Card key={g.type} className="@container gap-0 pb-0">
@@ -318,8 +319,8 @@ export default async function ConnectionsPage({ searchParams }: PageProps<"/cont
             <Field label="Item ID" hint="dashboard.pluggy.ai › sua aplicação › Ir para Demo › ⋮ › Copiar Item ID.">
               <input name="pluggyItemId" required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" pattern="[0-9a-fA-F-]{36}" className={cn(fieldClass, "font-mono")} />
             </Field>
-            <details className="text-xs text-muted-foreground">
-              <summary className="cursor-pointer font-medium">Como configurar</summary>
+            <details className="group text-xs text-muted-foreground">
+              <summary className="flex w-fit items-center gap-1.5 font-medium transition-colors hover:text-foreground"><ChevronRight className="size-3.5 transition-transform duration-200 group-open:rotate-90" />Como configurar</summary>
               <ol className="mt-2 list-decimal space-y-1 pl-5">
                 <li>Em meu.pluggy.ai, crie sua conta e conecte seus bancos (consentimento Open Finance).</li>
                 <li>Em dashboard.pluggy.ai, crie uma aplicação e coloque o Client ID/Secret no ambiente.</li>

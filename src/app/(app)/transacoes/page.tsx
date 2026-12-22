@@ -1,3 +1,4 @@
+import { Seg } from "@/components/seg"
 import { accountGroups } from "@/components/account-avatar"
 import { DateInput } from "@/components/date-input"
 import { Tip } from "@/components/ui/tooltip"
@@ -86,15 +87,15 @@ function ManualForm({ action, accounts, options, values, submit, next, start, pl
     <form action={action} className="grid gap-4">
       {values && <input type="hidden" name="id" value={values.id} />}
       {next && <input type="hidden" name="next" value={next} />}
-      <fieldset className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-[3px]">
+      <Seg as="fieldset" className="grid! grid-cols-2">
         <legend className="sr-only">Tipo</legend>
         {(["despesa", "receita"] as const).map((d) => (
-          <label key={d} className="flex h-8 cursor-pointer items-center justify-center rounded-md text-sm font-medium text-muted-foreground has-checked:bg-card has-checked:text-foreground has-checked:shadow-sm">
+          <label key={d} className="justify-center">
             <input type="radio" name="direction" value={d} defaultChecked={(values ? (values.amount > 0 ? "receita" : "despesa") : "despesa") === d} className="sr-only" />
             {d === "despesa" ? "Despesa" : "Receita"}
           </label>
         ))}
-      </fieldset>
+      </Seg>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Valor (R$)">
           <input type="number" name="amount" required min="0.01" step="0.01" inputMode="decimal" placeholder="0,00" defaultValue={values ? Math.abs(values.amount) : undefined} className={cn(fieldClass, "h-11 text-lg font-semibold tabular-nums")} />
@@ -252,8 +253,8 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
                       {list.map((r) => {
                         const { tx, accountName } = r
                         return (
-                        <TxContextRow key={tx.id} item={r} href={txHref(tx.id)} ruleHref={ruleHref(tx.id)} className={cn("h-[60px] border-b transition-colors duration-200 last:border-0 hover:bg-(--glass-2)", tx.ignored && "opacity-50", openId === tx.id && "bg-primary/12 hover:bg-primary/12")}>
-                          <td className="pl-5"><input type="checkbox" name="ids" value={tx.id} form="bulk" aria-label={`Selecionar ${tx.description}`} className="size-4 accent-primary" /></td>
+                        <TxContextRow key={tx.id} item={r} href={txHref(tx.id)} ruleHref={ruleHref(tx.id)} className={cn("h-[60px] border-b transition-colors duration-200 last:border-0 hover:bg-(--glass-2) has-checked:bg-primary/8", tx.ignored && "opacity-50", openId === tx.id && "bg-primary/12 hover:bg-primary/12")}>
+                          <td className="pl-5"><input type="checkbox" name="ids" value={tx.id} form="bulk" aria-label={`Selecionar ${tx.description}`} /></td>
                           <td className="max-w-0 px-3 py-2.5">
                             <Link href={txHref(tx.id)} scroll={false} className="group grid gap-0.5">
                               <span className="flex min-w-0 items-center gap-1.5">
@@ -518,7 +519,7 @@ function TxDetails({ tx, accountName, label, options, accounts, here, ruleHref }
 
       {manual && (
         <details className="group rounded-xl border p-4">
-          <summary className="cursor-pointer text-sm font-medium">Editar lançamento manual</summary>
+          <summary className="flex items-center gap-2 text-sm font-medium"><ChevronRight className="size-4 text-muted-foreground transition-transform duration-200 group-open:rotate-90" />Editar lançamento manual</summary>
           <div className="mt-4 grid gap-4">
             <ManualForm
               action={updateManual}

@@ -1,7 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useState } from "react"
+import { Seg } from "@/components/seg"
 import { ArrowDownRight, ArrowUpRight } from "@/components/icons"
 import {
   Area,
@@ -20,7 +21,7 @@ import {
   type TooltipContentProps,
 } from "recharts"
 import { Dot, ToggleLegend, useSeriesToggle } from "@/components/chart-legend"
-import { brl, monthLabel, signedPct } from "@/lib/format"
+import { brl, monthLabel, monthsShort, signedPct } from "@/lib/format"
 import { Delta, hide } from "@/components/bits"
 import { Tip, Tooltip as UiTooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -29,6 +30,12 @@ import { useIsMobile } from "@/components/route-overlay"
 const compactNum = (n: number) => new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(n)
 const axis = { fontSize: 11, fill: "var(--muted-foreground)" }
 const grid = { vertical: false, strokeDasharray: "4 4", stroke: "var(--border)" }
+
+/**
+ * `key` de todo gráfico: dados novos (outro período, outro filtro) remontam o gráfico, que entra desde a base como na
+ * primeira vez, em vez de o Recharts esticar o desenho antigo até o novo. Os mesmos dados não reanimam.
+ */
+export const replay = (data: unknown) => JSON.stringify(data)
 
 /** Coluna de vidro sob o mouse nos gráficos de barra: degradê suave na cor (`tint`) e contorno fino. */
 export function GlassCursor({ x = 0, y = 0, width = 0, height = 0, tint = "var(--foreground)" }: { x?: number; y?: number; width?: number; height?: number; tint?: string }) {
@@ -49,8 +56,8 @@ export function GlassCursor({ x = 0, y = 0, width = 0, height = 0, tint = "var(-
 /** Tooltip escuro no estilo do design (bolha com título e linhas). */
 function Bubble({ active, payload, label, colors }: Partial<TooltipContentProps<number, string>> & { colors?: Record<string, string> }) {
   if (!active || !payload?.length) return null
-  // série com degradê (fill = url(#…)) diz a cor sólida em `colors`
-  const colorOf = (p: (typeof payload)[number]) => colors?.[String(p.dataKey)] ?? p.color
+  // série com degradê (fill = url(#…)) diz a cor sólida em `colors`; barra pintada ponto a ponto (<Cell>) leva a cor no próprio dado
+  const colorOf = (p: (typeof payload)[number]) => colors?.[String(p.dataKey)] ?? p.color ?? p.payload?.color
   return (
     <div className="tooltip-glass rounded-lg px-3 py-2 text-xs">
       <div className="mb-1 opacity-70">{typeof label === "string" && /^\d{4}-\d{2}$/.test(label) ? monthLabel(label) : label}</div>
@@ -140,17 +147,17 @@ export function NetWorthArea({
             </span>
           </div>
         </div>
-        <div className="seg p-0.5" role="group" aria-label="Intervalo do gráfico">
+        <Seg className="p-0.5" role="group" aria-label="Intervalo do gráfico">
           {RANGES.map((r) => (
             <button key={r} type="button" aria-pressed={range === r} onClick={() => setRange(r)} className="num h-6! min-w-9 justify-center px-2! text-xs!">
-              {r}m
+              {monthsShort(r)}
             </button>
           ))}
-        </div>
+        </Seg>
       </div>
       {/* o gráfico de ponta a ponta */}
       <div className="relative -mx-1.5 h-[200px] md:h-[230px]">
-        <AreaChart responsive style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} data={slice} margin={{ top: 14, right: 22, left: 22, bottom: 0 }}>
+        <AreaChart key={replay(slice)} responsive style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} data={slice} margin={{ top: 14, right: 22, left: 22, bottom: 0 }}>
           <defs>
             {/* a cor do card: a linha vai do verde ao violeta */}
             <linearGradient id="nw-line" x1="0" x2="1" y1="0" y2="0">
@@ -175,9 +182,9 @@ export function NetWorthArea({
             strokeWidth={2.75}
             fill="url(#nw-fill)"
             activeDot={{ r: 5, strokeWidth: 3, fill: "#fff", stroke: "rgb(255 255 255 / 0.3)" }}
-            // ponto final aceso, como no canvas
+            // ponto final aceso, como no canvas; surge quando a linha chega até ele
             dot={({ index, cx, cy }) =>
-              index === last ? <circle key="end" cx={cx} cy={cy} r={6} fill="#fff" stroke="rgb(167 139 250 / 0.35)" strokeWidth={10} paintOrder="stroke" style={{ filter: "drop-shadow(0 0 10px #a78bfa)" }} /> : <g key={index} />
+              index === last ? <circle key="end" className="chart-dot" cx={cx} cy={cy} r={6} fill="#fff" stroke="rgb(167 139 250 / 0.35)" strokeWidth={10} paintOrder="stroke" style={{ filter: "drop-shadow(0 0 10px #a78bfa)", animationDelay: "1050ms" }} /> : <g key={index} />
             }
           />
         </AreaChart>
@@ -206,7 +213,7 @@ export function NetWorthArea({
 /** Saldo de uma conta mês a mês (área na cor da conta). */
 export function BalanceArea({ data, color }: { data: { month: string; value: number }[]; color: string }) {
   return (
-    <AreaChart responsive style={{ width: "100%", height: 200 }} data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+    <AreaChart key={replay(data)} responsive style={{ width: "100%", height: 200 }} data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
       <defs>
         <linearGradient id="bal-fill" x1="0" x2="0" y1="0" y2="1">
           <stop offset="0%" stopColor={color} stopOpacity={0.25} />
@@ -223,8 +230,7 @@ export function BalanceArea({ data, color }: { data: { month: string; value: num
 }
 
 // Medidor de categorias: meio-donut desenhado à mão (o `Sector` do Recharts faz o caminho com os cantos redondos)
-// e animado por nós. A animação parte sempre do ângulo que está na tela: cliques seguidos na legenda mudam o
-// destino no meio do caminho sem recomeçar, e a fatia escondida fecha no lugar em vez de sair dos dados.
+// e animado por nós: as fatias abrem sempre da esquerda, na abertura e a cada troca de período.
 const G = { cx: 144, cy: 144, inner: 102, outer: 140, pad: 3, corner: 10, ms: 360 }
 type Arc = { start: number; end: number }
 
@@ -246,10 +252,8 @@ function gaugeArcs(values: number[]): Arc[] {
 
 function useArcTween(target: Arc[]) {
   const [arcs, setArcs] = useState<Arc[]>(() => target.map(() => ({ start: 180, end: 180 })))
-  const now = useRef(arcs)
   const key = target.map((t) => `${t.start.toFixed(3)}:${t.end.toFixed(3)}`).join("|")
   useEffect(() => {
-    const from = target.map((t, i) => now.current[i] ?? { start: t.start, end: t.start })
     // aba escondida não roda quadros: desenha já o destino (e quem pede menos movimento também)
     const still = document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches
     let raf = 0
@@ -259,9 +263,7 @@ function useArcTween(target: Arc[]) {
       if (dead) return
       const p = still ? 1 : Math.min(1, (t - t0) / G.ms)
       const e = 1 - (1 - p) ** 4 // easeOutQuart: responde já no primeiro quadro e assenta macio
-      const next = target.map((to, i) => ({ start: from[i].start + (to.start - from[i].start) * e, end: from[i].end + (to.end - from[i].end) * e }))
-      now.current = next
-      setArcs(next)
+      setArcs(target.map((to) => ({ start: 180 + (to.start - 180) * e, end: 180 + (to.end - 180) * e })))
       if (p < 1) raf = requestAnimationFrame(step)
     }
     if (still) queueMicrotask(() => step(t0))
@@ -335,7 +337,7 @@ export function ExpenseGauge({ data, total }: { data: GaugeRow[]; total: number 
                     <span className="num shrink-0 text-[11px] text-muted-foreground">{(share * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%</span>
                   </span>
                   <span className="h-1 overflow-hidden rounded-full bg-foreground/8">
-                    <span className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: d.color }} />
+                    <span className="bar-fill block h-full rounded-full" style={{ width: `${share * 100}%`, background: d.color }} />
                   </span>
                 </span>
                 <span className="grid w-[6.5rem] shrink-0 justify-items-end">
@@ -361,7 +363,7 @@ type FlowPoint = { month: string; income: number; expense: number }
 function FlowBars({ data, height, isVisible }: { data: FlowPoint[]; height: number; isVisible: (key: string) => boolean }) {
   const last = data.length - 1
   return (
-    <BarChart responsive style={{ width: "100%", height }} data={data} barGap={4} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+    <BarChart key={replay(data)} responsive style={{ width: "100%", height }} data={data} barGap={4} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
       <defs>
         <linearGradient id="ie-income" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="var(--income)" />
@@ -430,13 +432,13 @@ export function CashFlow({ data }: { data: FlowPoint[] }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ToggleLegend isVisible={legend.isVisible} onToggle={legend.toggle} items={FLOW_LEGEND} className="justify-start" />
-          <div className="seg" role="group" aria-label="Intervalo">
+          <Seg role="group" aria-label="Intervalo">
             {([6, 12] as const).map((r) => (
               <button key={r} type="button" aria-pressed={range === r} onClick={() => setRange(r)} className="num h-7! px-2.5! text-xs!">
-                {r}M
+                {monthsShort(r)}
               </button>
             ))}
-          </div>
+          </Seg>
         </div>
       </div>
       <FlowBars data={shown} height={240} isVisible={legend.isVisible} />
@@ -451,7 +453,7 @@ export function StackedCategoryChart({ data, series }: { data: Record<string, st
   const top = series.findLast((s) => legend.isVisible(s.key))?.key
   return (
     <div className="grid gap-3">
-      <BarChart responsive style={{ width: "100%", height: 280 }} data={data} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+      <BarChart key={replay(data)} responsive style={{ width: "100%", height: 280 }} data={data} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
         <CartesianGrid {...grid} />
         <XAxis dataKey="month" tickFormatter={monthLabel} tick={axis} axisLine={false} tickLine={false} tickMargin={8} />
         <YAxis tickFormatter={compactNum} tick={axis} axisLine={false} tickLine={false} width={64} />
@@ -472,7 +474,7 @@ export function CompareBars({ data, refLabel }: { data: { name: string; color: s
   const mobile = useIsMobile()
   return (
     <div className="grid gap-3">
-      <BarChart responsive style={{ width: "100%", height: mobile ? 300 : 260 }} data={data} barGap={4} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+      <BarChart key={replay(data)} responsive style={{ width: "100%", height: mobile ? 300 : 260 }} data={data} barGap={4} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
         <CartesianGrid {...grid} />
         <XAxis dataKey="name" tick={axis} axisLine={false} tickLine={false} tickMargin={8} interval={0} {...(mobile && { angle: -40, textAnchor: "end", height: 72 })} />
         <YAxis tickFormatter={compactNum} tick={axis} axisLine={false} tickLine={false} width={64} />
@@ -510,7 +512,7 @@ export function CompareBars({ data, refLabel }: { data: { name: string; color: s
 /** Linha simples (patrimônio nos relatórios). */
 export function NetWorthChart({ data }: { data: { month: string; value: number }[] }) {
   return (
-    <LineChart responsive style={{ width: "100%", height: 260 }} data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+    <LineChart key={replay(data)} responsive style={{ width: "100%", height: 260 }} data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
       <CartesianGrid {...grid} />
       <XAxis dataKey="month" tickFormatter={monthLabel} tick={axis} axisLine={false} tickLine={false} tickMargin={8} />
       <YAxis orientation="right" tickFormatter={compactNum} tick={axis} axisLine={false} tickLine={false} width={72} domain={["auto", "auto"]} />
@@ -523,7 +525,7 @@ export function NetWorthChart({ data }: { data: { month: string; value: number }
 /** Despesa mensal com a linha tracejada da média (reserva). */
 export function MonthlyExpenseChart({ data, average }: { data: { month: string; value: number }[]; average: number }) {
   return (
-    <BarChart responsive style={{ width: "100%", height: 200 }} data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+    <BarChart key={replay(data)} responsive style={{ width: "100%", height: 200 }} data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
       <CartesianGrid {...grid} />
       <XAxis dataKey="month" tickFormatter={monthLabel} tick={axis} axisLine={false} tickLine={false} tickMargin={8} />
       <YAxis tickFormatter={compactNum} tick={axis} axisLine={false} tickLine={false} width={64} />

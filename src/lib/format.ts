@@ -56,3 +56,6 @@ export function parseMoney(text: string) {
   const int = (m ? m[1] : s).replace(/\D/g, "")
   return Number(`${int || 0}.${m ? m[2] : 0}`) || 0
 }
+
+/** Rótulo curto de um intervalo em meses, em todo seletor e legenda: "3M", "6M", "12M" (sempre M maiúsculo, sem espaço). */
+export const monthsShort = (n: number) => `${n}M`

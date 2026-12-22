@@ -1,9 +1,11 @@
 import { CircleAlert, CircleCheck, Lock } from "@/components/icons"
 import { AuthError } from "next-auth"
 import { redirect } from "next/navigation"
+import { after } from "next/server"
 import { signIn } from "@/auth"
 import { Logo } from "@/components/logo"
 import { ThemeToggle } from "@/components/shell-client"
+import { warmDemo } from "@/db/demo"
 import { APP } from "@/lib/app-info"
 import { cn } from "@/lib/utils"
 import { LoginIllustration } from "./login-art"
@@ -22,6 +24,7 @@ export const metadata = { title: "Entrar" }
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { error, alterado } = await searchParams
+  if (process.env.DEMO_USER && process.env.DEMO_PASSWORD) after(warmDemo)
   return (
     <main className="relative flex min-h-svh flex-col overflow-x-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(28rem,42%)]">
       <ThemeToggle className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 z-10" />

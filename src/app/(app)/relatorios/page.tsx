@@ -1,3 +1,4 @@
+import { Seg, SegLink } from "@/components/seg"
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChartColumn, ChevronRight, Download, Landmark, Tags, TrendingUp, Wallet } from "@/components/icons"
 import Link from "next/link"
 import { CardHead } from "@/app/(app)/investimentos/shared"
@@ -29,9 +30,9 @@ const CatIcon = ({ name, icon, color }: { name?: string | null; icon?: string | 
 function LinkTabs({ items, sp, param, label }: { items: readonly (readonly [string, string, React.ComponentType<{ className?: string }>?])[]; sp: SearchParams; param: string; label: string }) {
   const current = typeof sp[param] === "string" ? sp[param] : items[0][0]
   return (
-    <nav className="seg max-w-full justify-self-start overflow-x-auto" aria-label={label}>
+    <Seg as="nav" className="max-w-full justify-self-start overflow-x-auto" aria-label={label}>
       {items.map(([key, label, Icon]) => (
-        <Link
+        <SegLink
           key={key}
           href={withParams(sp, { [param]: key === items[0][0] ? undefined : key })}
           aria-current={current === key ? "page" : undefined}
@@ -39,9 +40,9 @@ function LinkTabs({ items, sp, param, label }: { items: readonly (readonly [stri
         >
           {Icon && <Icon className="size-4" />}
           {label}
-        </Link>
+        </SegLink>
       ))}
-    </nav>
+    </Seg>
   )
 }
 

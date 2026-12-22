@@ -1,5 +1,6 @@
 "use client"
 
+import { Seg } from "@/components/seg"
 import { Tip } from "@/components/ui/tooltip"
 import { Bell, Cloud, Info, KeyRound, Monitor, Moon, Palette, Sun, type LucideIcon } from "@/components/icons"
 import { createContext, useActionState, useContext, useMemo, useState } from "react"
@@ -91,7 +92,7 @@ export function SettingsProvider({ children, ...props }: Props) {
             <div className="flex flex-col gap-1 border-b border-(--glass-b) bg-foreground/[0.025] p-3 md:border-r md:border-b-0 md:p-4">
               <DialogTitle className="px-2 pt-1 pb-2 text-lg font-semibold tracking-[-0.01em] md:pb-4">Configurações</DialogTitle>
               <DialogDescription className="sr-only">Conta, aparência, avisos e informações do sistema</DialogDescription>
-              <nav className="-mx-1 flex gap-1 overflow-x-auto px-1 md:flex-col" aria-label="Seções">
+              <Seg as="nav" base="nav-slide" className="-mx-1 flex gap-1 overflow-x-auto px-1 md:flex-col" aria-label="Seções">
                 {SECTIONS.map(({ id, label, icon: Icon }) => (
                   <button
                     key={id}
@@ -108,7 +109,7 @@ export function SettingsProvider({ children, ...props }: Props) {
                     {label}
                   </button>
                 ))}
-              </nav>
+              </Seg>
               <p className="mt-auto hidden justify-items-center gap-0.5 pt-6 text-center text-xs text-muted-foreground md:grid">
                 {props.app.company}
                 <span className="flex items-center gap-1.5">
