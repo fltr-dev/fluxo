@@ -316,9 +316,9 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
               </div>
               <IconCircle icon={k.icon} color={k.color} className="hidden size-[34px] shrink-0 rounded-[11px] @min-[13rem]:grid" />
             </CardContent>
-            <CardContent className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <CardContent className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
               <Delta value={k.delta} upIsGood={k.upIsGood} tag />
-              {prevLabel}
+              <span className="whitespace-nowrap">{prevLabel}</span>
             </CardContent>
           </Card>
         ))}
@@ -332,12 +332,12 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
             </div>
             <IconCircle icon={Coins} color="#facc15" className="hidden size-[34px] shrink-0 rounded-[11px] @min-[13rem]:grid" />
           </CardContent>
-          <CardContent className="flex items-center gap-2 text-xs text-muted-foreground">
+          <CardContent className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             {/* a barra anda com o mês do salário: cheia no dia do próximo */}
-            <span className="h-[5px] min-w-0 flex-1 overflow-hidden rounded-full bg-foreground/8" role="progressbar" aria-label="Dias do mês do salário já passados" aria-valuenow={Math.round(cycle * 100)} aria-valuemin={0} aria-valuemax={100}>
+            <span className="h-[5px] min-w-0 grow basis-12 overflow-hidden rounded-full bg-foreground/8" role="progressbar" aria-label="Dias do mês do salário já passados" aria-valuenow={Math.round(cycle * 100)} aria-valuemin={0} aria-valuemax={100}>
               <span className="block h-full rounded-full bg-linear-to-r from-income to-primary-2" style={{ width: `${cycle * 100}%` }} />
             </span>
-            <span className="num shrink-0">
+            <span className="num shrink-0 whitespace-nowrap max-sm:font-sans! max-sm:text-[11px]">
               {free > 0 ? hide(`${brl(Math.round(perDay)).replace(/,00$/, "")}/dia`) : "—/dia"} · {daysLeft} {daysLeft === 1 ? "dia" : "dias"}
             </span>
           </CardContent>

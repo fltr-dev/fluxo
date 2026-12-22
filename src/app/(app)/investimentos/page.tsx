@@ -150,7 +150,7 @@ export default async function InvestmentsPage({ searchParams }: PageProps<"/inve
         <Card className="gap-4 p-[22px]">
           <CardHead icon={ChartPie} title="Alocação por Categoria" description="Quanto cada classe pesa na carteira" />
           <AllocationPanel
-            rows={allocation.map((a) => ({ key: a.assetClass, label: CLASS_INFO[a.assetClass].label, color: CLASS_INFO[a.assetClass].color, value: a.value }))}
+            rows={allocation.map((a) => ({ key: a.assetClass, label: CLASS_INFO[a.assetClass].label, color: CLASS_INFO[a.assetClass].color, value: a.value, count: summary.holdings.filter((h) => h.assetClass === a.assetClass).length }))}
             total={summary.total}
           />
         </Card>

@@ -87,7 +87,7 @@ export function Delta({ value, upIsGood = true, className, tag }: { value: numbe
   if (Math.abs(value) < 0.0005) return <span className={cn("text-xs font-medium text-muted-foreground", className)}>= 0%</span>
   const good = value === 0 || value > 0 === upIsGood
   return (
-    <span className={cn("num inline-flex items-center gap-0.5 text-xs font-medium", good ? "text-income" : "text-expense", tag && cn("h-[22px] rounded-[7px] px-2 text-[11px]", good ? "bg-income/12" : "bg-expense/12"), className)}>
+    <span className={cn("num inline-flex shrink-0 items-center gap-0.5 text-xs font-medium whitespace-nowrap", good ? "text-income" : "text-expense", tag && cn("h-[22px] rounded-[7px] px-2 text-[11px]", good ? "bg-income/12" : "bg-expense/12"), className)}>
       {value > 0 ? "↑" : value < 0 ? "↓" : ""} {`${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}
     </span>
   )

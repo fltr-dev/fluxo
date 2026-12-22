@@ -294,57 +294,76 @@ export function EvolutionChart({ data, allowPct = true, height = 260 }: { data: 
 
 export type Slice = { key: string; label: string; color: string; value: number }
 
-/** Rosca da alocação com o total no meio; a cor de cada fatia é a da categoria e a ordem é fixa. */
-export function AllocationDonut({ data, total, size = 168, centerLabel }: { data: Slice[]; total: number; size?: number; centerLabel?: string }) {
-  const tooltip = ({ active, payload }: TipProps) => {
-    if (!active || !payload?.length) return null
-    const s = payload[0].payload as Slice
-    return <Bubble title={s.label} rows={[{ label: "Saldo", value: brl(s.value) }, { label: "Carteira", value: `${((s.value / total) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` }]} />
-  }
+/**
+ * Rosca da alocação (Início e Investimentos): fatias de pontas arredondadas e, no centro, o total com o nº de ativos.
+ * Passar o mouse numa fatia apaga as outras e o centro mostra a classe, o valor e o peso.
+ */
+function AllocationDonut({ rows, total, count, on, onHover }: { rows: Slice[]; total: number; count: number; on: number | null; onHover: (i: number | null) => void }) {
+  const size = 188
+  const hot = on != null ? rows[on] : null
+  // o valor cabe sempre no furo da rosca (74% do diâmetro, com folga): a fonte encolhe com o número de caracteres
+  const hole = size * 0.74 - 24
+  const fit = (text: string, max: number) => ({ fontSize: Math.min(max, hole / (text.length * 0.62)) })
+  const totalText = `R$ ${compactNum(total)}`
+  const hotText = hot ? `R$ ${compactNum(hot.value)}` : ""
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <PieChart key={replay(data)} className="chart-sweep" width={size} height={size} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
+    <div className="relative mx-auto shrink-0 sm:mx-0" style={{ width: size, height: size }} onMouseLeave={() => onHover(null)}>
+      <PieChart key={replay(rows)} className="chart-sweep" width={size} height={size} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
         <Pie
-          data={data.length ? data : [{ key: "-", label: "—", color: "var(--muted)", value: 1 }]}
+          data={rows.length ? rows : [{ key: "-", label: "—", color: "var(--muted)", value: 1 }]}
           dataKey="value"
           nameKey="label"
-          innerRadius="64%"
+          innerRadius="74%"
           outerRadius="100%"
-          paddingAngle={data.length > 1 ? 1.5 : 0}
+          cornerRadius={6}
+          paddingAngle={rows.length > 1 ? 2.5 : 0}
           startAngle={90}
           endAngle={-270}
           stroke="none"
           isAnimationActive={false}
+          onMouseEnter={(_, i) => onHover(i)}
         >
-          {(data.length ? data : [{ key: "-", color: "var(--muted)" }]).map((d) => (
-            <Cell key={d.key} fill={d.color} />
+          {(rows.length ? rows : [{ key: "-", color: "var(--muted)" }]).map((d, i) => (
+            <Cell key={d.key} fill={d.color} fillOpacity={!hot || on === i ? 1 : 0.25} style={{ transition: "fill-opacity 200ms", outline: "none" }} />
           ))}
         </Pie>
-        {data.length > 0 && <Tooltip content={tooltip} />}
       </PieChart>
       <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
-        <span className="grid">
-          <span className="text-[11px] font-bold tracking-[0.08em] text-muted-foreground uppercase">Total</span>
-          <span className="text-base font-bold tabular-nums">{hide(centerLabel ?? brl(total))}</span>
-        </span>
+        {hot ? (
+          <span className="grid gap-0.5" style={{ maxWidth: hole }}>
+            <span className="truncate text-xs text-muted-foreground">{hot.label}</span>
+            <span className="num leading-tight font-semibold tracking-[-0.04em] whitespace-nowrap" style={fit(hotText, 18)}>
+              {hide(hotText)}
+            </span>
+            <span className="num text-xs font-medium" style={{ color: hot.color }}>{pct1(total ? hot.value / total : 0)}</span>
+          </span>
+        ) : (
+          <span className="grid gap-0.5" style={{ maxWidth: hole }}>
+            <span className="num leading-tight font-semibold tracking-[-0.04em] whitespace-nowrap" style={fit(totalText, 20)}>
+              {hide(totalText)}
+            </span>
+            <span className="text-xs text-muted-foreground">{count} {count === 1 ? "ativo" : "ativos"}</span>
+          </span>
+        )}
       </div>
     </div>
   )
 }
 
-export type AllocationRow = Slice
+export type AllocationRow = Slice & { count: number }
 
 const brl0 = (n: number) => brl(n).replace(/,\d\d$/, "")
 const pct1 = (n: number) => `${(n * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
 
 /** Rosca + lista de categorias; clicar numa categoria da lista a tira da rosca e os percentuais passam a valer só para o que ficou. */
 export function AllocationPanel({ rows, total }: { rows: AllocationRow[]; total: number }) {
+  const [on, setOn] = useState<number | null>(null)
   const legend = useSeriesToggle(rows.map((r) => r.key))
   const shown = rows.filter((r) => legend.isVisible(r.key))
   const shownTotal = legend.anyHidden ? shown.reduce((t, r) => t + r.value, 0) : total
   return (
     <div className="flex flex-1 flex-wrap items-center gap-5">
-      <AllocationDonut data={shown} total={shownTotal} centerLabel={`R$ ${compactNum(shownTotal)}`} />
+      <AllocationDonut rows={shown} total={shownTotal} count={shown.reduce((t, r) => t + r.count, 0)} on={on} onHover={setOn} />
       <ul className="grid min-w-44 flex-1" aria-label="Categorias">
         {rows.map((r) => {
           const on = legend.isVisible(r.key)
@@ -467,56 +486,10 @@ export function IncomeChart({ data, height = 240 }: { data: { month: string; fii
  */
 export function AllocationCard({ rows, total, count, ret }: { rows: Slice[]; total: number; count: number; ret?: { ret: number | null; cdi: number | null } }) {
   const [on, setOn] = useState<number | null>(null)
-  const size = 188
-  const hot = on != null ? rows[on] : null
-  // o valor cabe sempre no furo da rosca (74% do diâmetro, com folga): a fonte encolhe com o número de caracteres
-  const hole = size * 0.74 - 24
-  const fit = (text: string, max: number) => ({ fontSize: Math.min(max, hole / (text.length * 0.62)) })
-  const totalText = `R$ ${compactNum(total)}`
-  const hotText = hot ? `R$ ${compactNum(hot.value)}` : ""
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-        <div className="relative mx-auto shrink-0 sm:mx-0" style={{ width: size, height: size }} onMouseLeave={() => setOn(null)}>
-          <PieChart key={replay(rows)} className="chart-sweep" width={size} height={size} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
-            <Pie
-              data={rows.length ? rows : [{ key: "-", label: "—", color: "var(--muted)", value: 1 }]}
-              dataKey="value"
-              nameKey="label"
-              innerRadius="74%"
-              outerRadius="100%"
-              cornerRadius={6}
-              paddingAngle={rows.length > 1 ? 2.5 : 0}
-              startAngle={90}
-              endAngle={-270}
-              stroke="none"
-              isAnimationActive={false}
-              onMouseEnter={(_, i) => setOn(i)}
-            >
-              {(rows.length ? rows : [{ key: "-", color: "var(--muted)" }]).map((d, i) => (
-                <Cell key={d.key} fill={d.color} fillOpacity={on == null || on === i ? 1 : 0.25} style={{ transition: "fill-opacity 200ms", outline: "none" }} />
-              ))}
-            </Pie>
-          </PieChart>
-          <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
-            {hot ? (
-              <span className="grid gap-0.5" style={{ maxWidth: hole }}>
-                <span className="truncate text-xs text-muted-foreground">{hot.label}</span>
-                <span className="num leading-tight font-semibold tracking-[-0.04em] whitespace-nowrap" style={fit(hotText, 18)}>
-                  {hide(hotText)}
-                </span>
-                <span className="num text-xs font-medium" style={{ color: hot.color }}>{pct1(total ? hot.value / total : 0)}</span>
-              </span>
-            ) : (
-              <span className="grid gap-0.5" style={{ maxWidth: hole }}>
-                <span className="num leading-tight font-semibold tracking-[-0.04em] whitespace-nowrap" style={fit(totalText, 20)}>
-                  {hide(totalText)}
-                </span>
-                <span className="text-xs text-muted-foreground">{count} {count === 1 ? "ativo" : "ativos"}</span>
-              </span>
-            )}
-          </div>
-        </div>
+        <AllocationDonut rows={rows} total={total} count={count} on={on} onHover={setOn} />
         <ul className="grid min-w-40 flex-1 gap-0.5" aria-label="Classes">
           {rows.map((r, i) => (
             <li
