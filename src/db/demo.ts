@@ -27,6 +27,9 @@ function open() {
 const asText = (v: string) => v
 const PARSERS = { [types.TIMESTAMP]: asText, [types.TIMESTAMPTZ]: asText, [types.INTERVAL]: asText, [types.DATE]: asText, 1231: asText, 1115: asText, 1185: asText, 1187: asText, 1182: asText }
 
+/** Já cria a demonstração em segundo plano (a tela de login chama): quem entra não espera as migrações e os dados fictícios. */
+export const warmDemo = () => open().then(() => {}, (e) => console.error("demonstração:", e instanceof Error ? e.message : e))
+
 type Config = string | { text: string; rowMode?: string }
 
 /** Mesma interface de `query`/`connect` do Pool do node-postgres, que é o que o Drizzle usa. */

@@ -1,10 +1,11 @@
 "use client"
 
-import { ChevronDown, ChevronsUpDown, LogOut, PanelLeftClose, PanelLeftOpen, Settings } from "@/components/icons"
+import { ChevronDown, ChevronsUpDown, CreditCard, LogOut, PanelLeftClose, PanelLeftOpen, Settings } from "@/components/icons"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { AccountAvatar } from "@/components/account-avatar"
+import { useCardAccounts } from "@/components/card-accounts"
 import { CommandSearch } from "@/components/command-search"
 import { Logo } from "@/components/logo"
 import { useSettings } from "@/components/settings-dialog"
@@ -38,34 +39,28 @@ const iconOnly = "w-10 justify-center gap-0 self-center px-0"
 const activeClass = "text-foreground hover:bg-transparent [&>svg]:text-primary"
 
 /** Marcador do item ativo: um único fundo que desliza (220ms) até o link com aria-current, com a sidebar aberta, recolhida ou nas contas. */
-function useActiveIndicator(deps: readonly unknown[]) {
+function useActiveIndicator(path: string) {
   const nav = useRef<HTMLElement>(null)
-  const [box, setBox] = useState<{ top: number; left: number; width: number; height: number } | null>(null)
-  const [ready, setReady] = useState(false)
-  const measure = useCallback(() => {
+  const [box, setBox] = useState<{ top: number; left: number; width: number; height: number; glide: boolean } | null>(null)
+  // glide: trocou de tela, o marcador desliza. Sem ele (menu abrindo, contas expandindo) fica colado no item que se move
+  const measure = useCallback((glide: boolean) => {
     const root = nav.current
     const el = root?.querySelector<HTMLElement>('a[aria-current="page"]')
     if (!root || !el) return setBox(null)
     const r = root.getBoundingClientRect()
     const e = el.getBoundingClientRect()
     setBox((b) => {
-      const next = { top: e.top - r.top, left: e.left - r.left, width: e.width, height: e.height }
+      const next = { top: e.top - r.top, left: e.left - r.left, width: e.width, height: e.height, glide: glide && !!b }
       return b && b.top === next.top && b.left === next.left && b.width === next.width && b.height === next.height ? b : next
     })
   }, [])
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useLayoutEffect(measure, deps)
+  useLayoutEffect(() => measure(true), [measure, path])
   useEffect(() => {
-    // a primeira medida aparece sem deslizar; as seguintes animam
-    const id = requestAnimationFrame(() => setReady(true))
-    const ro = new ResizeObserver(measure)
+    const ro = new ResizeObserver(() => measure(false))
     if (nav.current) ro.observe(nav.current)
-    return () => {
-      cancelAnimationFrame(id)
-      ro.disconnect()
-    }
+    return () => ro.disconnect()
   }, [measure])
-  return { nav, box, ready }
+  return { nav, box }
 }
 
 function BadgeMark({ value, collapsed }: { value?: number | "warn" | "danger"; collapsed: boolean }) {
@@ -95,7 +90,8 @@ export function NavList({
   onAccountsOpenChange: (open: boolean) => void
 }) {
   const path = usePathname()
-  const { nav, box, ready } = useActiveIndicator([path, collapsed, accountsOpen, accounts.length])
+  const { nav, box } = useActiveIndicator(path)
+  const cards = useCardAccounts()
   // Entrar numa conta (link, histórico do navegador) abre a lista para mostrar onde você está
   useEffect(() => {
     if (path.startsWith(`${ACCOUNTS_HREF}/`)) onAccountsOpenChange(true)
@@ -106,7 +102,7 @@ export function NavList({
       <span
         aria-hidden
         data-slot="nav-indicator"
-        className={cn("nav-on pointer-events-none absolute top-0 left-0 rounded-xl", ready && "transition-[transform,width,height,opacity] duration-220 ease-[cubic-bezier(.2,.7,.2,1)]", !box && "opacity-0")}
+        className={cn("nav-on pointer-events-none absolute top-0 left-0 rounded-xl", box?.glide && "transition-[transform,width,height,opacity] duration-220 ease-[cubic-bezier(.2,.7,.2,1)]", !box && "opacity-0")}
         style={box ? { transform: `translate(${box.left}px, ${box.top}px)`, width: box.width, height: box.height } : { width: 0, height: 0 }}
       />
       {NAV.map((g, gi) => (
@@ -119,6 +115,7 @@ export function NavList({
           {g.items.map(({ href, label, icon: Icon, disabled }) => {
             const hasAccounts = href === ACCOUNTS_HREF
             // "Contas" só fica ativo no resumo; dentro de uma conta o destaque vai para ela
+            const countLabel = `${accounts.length} ${accounts.length === 1 ? "conta" : "contas"}`
             const active = hasAccounts ? path === href : isActive(href, path)
             const link = disabled ? (
               <span aria-disabled="true" title="Em breve" className={cn(itemClass, collapsed && iconOnly, "cursor-not-allowed opacity-50 hover:bg-transparent")}>
@@ -129,13 +126,17 @@ export function NavList({
               <Link href={href} aria-current={active ? "page" : undefined} className={cn(itemClass, collapsed && iconOnly, hasAccounts && accounts.length > 0 && !collapsed && "pr-9", active && activeClass)}>
                 <Icon className="size-5 shrink-0" />
                 <span className={collapsed ? "sr-only" : "truncate"}>{label}</span>
+                {hasAccounts && accounts.length > 0 && !collapsed && (
+                  <span className="num -ml-1.5 text-xs font-normal text-muted-foreground" aria-label={countLabel}>{accounts.length}</span>
+                )}
                 <BadgeMark value={badges[href]} collapsed={collapsed} />
               </Link>
             )
             return (
-              <div key={href}>
-                <div className="relative">
-                  <Tip label={label} show={collapsed}>
+              // recolhida, Contas e as suas contas viram uma bandeja só: fica claro que os logos pertencem a ela
+              <div key={href} className={cn(collapsed && hasAccounts && accounts.length > 0 && "my-1 rounded-[14px] bg-(--glass) shadow-[inset_0_0_0_1px_var(--glass-b)]")}>
+                <div className="relative grid">
+                  <Tip label={hasAccounts && accounts.length > 0 ? `${label} · ${accounts.length}` : label} show={collapsed}>
                     {link}
                   </Tip>
                   {hasAccounts && accounts.length > 0 && !collapsed && (
@@ -143,40 +144,69 @@ export function NavList({
                     <button
                       type="button"
                       aria-expanded={accountsOpen}
-                      aria-label={accountsOpen ? "Recolher contas" : "Expandir contas"}
+                      aria-label={accountsOpen ? "Recolher contas" : "Mostrar contas"}
                       onClick={() => onAccountsOpenChange(!accountsOpen)}
                       className="absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded text-muted-foreground outline-none hover:bg-background/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
                     >
-                      <ChevronDown className={cn("size-4 transition-transform", !accountsOpen && "-rotate-90")} />
+                      <ChevronDown className={cn("size-4 transition-transform duration-260 ease-[cubic-bezier(.2,.7,.2,1)]", !accountsOpen && "-rotate-90")} />
                     </button>
                     </Tip>
                   )}
                 </div>
-                {hasAccounts && accountsOpen && accounts.length > 0 && (
-                  <ul className={cn("grid gap-0.5", collapsed ? "mt-1 justify-items-center" : "mt-0.5 ml-5 border-l border-sidebar-border pl-2")} aria-label="Contas">
-                    {accounts.map((a) => {
-                      const on = path === `${ACCOUNTS_HREF}/${a.id}`
-                      return (
-                        <li key={a.id} className={cn(!collapsed && "min-w-0")}>
-                          <Tip label={a.name} show={collapsed}>
-                            <Link
-                              href={`${ACCOUNTS_HREF}/${a.id}`}
-                              aria-current={on ? "page" : undefined}
-                              aria-label={a.name}
-                              className={cn(
-                                "relative flex items-center gap-2.5 rounded-[10px] text-[0.8125rem] text-sidebar-foreground transition-colors duration-150 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring/50",
-                                collapsed ? "size-9 justify-center" : "h-8 px-2",
-                                on && activeClass,
-                              )}
+                {hasAccounts && accounts.length > 0 && (
+                  // a altura desliza (0fr → 1fr) e as contas entram uma depois da outra; fechada, sai do teclado (inert)
+                  <div inert={!accountsOpen} data-open={accountsOpen} className="group/acc grid grid-rows-[0fr] transition-[grid-template-rows] duration-260 ease-[cubic-bezier(.2,.7,.2,1)] data-[open=true]:grid-rows-[1fr] motion-reduce:transition-none">
+                    <div className="min-h-0 overflow-hidden">
+                      <ul className={cn("grid gap-0.5", collapsed ? "justify-items-center gap-1 pt-1" : "mt-0.5 ml-5 border-l border-sidebar-border pl-2")} aria-label="Contas">
+                        {accounts.map((a, i) => {
+                          const on = path === `${ACCOUNTS_HREF}/${a.id}`
+                          const card = cards.includes(a.id)
+                          return (
+                            <li
+                              key={a.id}
+                              style={{ "--d": `${Math.min(i, 8) * 25}ms` } as React.CSSProperties}
+                              className="min-w-0 -translate-y-1.5 opacity-0 transition-[opacity,translate] duration-150 ease-[cubic-bezier(.2,.7,.2,1)] group-data-[open=true]/acc:translate-y-0 group-data-[open=true]/acc:opacity-100 group-data-[open=true]/acc:delay-(--d) group-data-[open=true]/acc:duration-260 motion-reduce:transition-none"
                             >
-                              <AccountAvatar look={a.look} size={collapsed ? 24 : 20} />
-                              {!collapsed && <span className="truncate">{a.name}</span>}
-                            </Link>
-                          </Tip>
-                        </li>
-                      )
-                    })}
-                  </ul>
+                              <Tip label={card ? `${a.name} · cartão` : a.name} show={collapsed}>
+                                <Link
+                                  href={`${ACCOUNTS_HREF}/${a.id}`}
+                                  aria-current={on ? "page" : undefined}
+                                  aria-label={a.name}
+                                  className={cn(
+                                    "relative flex items-center gap-2.5 rounded-[10px] text-[0.8125rem] text-sidebar-foreground transition-colors duration-150 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 focus-visible:ring-inset",
+                                    collapsed ? "size-9 justify-center" : "h-8 px-2",
+                                    on && activeClass,
+                                  )}
+                                >
+                                  <AccountAvatar look={a.look} size={collapsed ? 26 : 20} />
+                                  {collapsed && card && (
+                                    // conta e cartão do mesmo banco têm o mesmo logo: o selo diz qual é o cartão
+                                    <span aria-hidden className="absolute right-0 bottom-0 grid size-[15px] place-items-center rounded-full bg-sidebar text-foreground shadow-[0_0_0_1px_var(--glass-b)]">
+                                      <CreditCard className="size-2.5" />
+                                    </span>
+                                  )}
+                                  {!collapsed && <span className="truncate">{a.name}</span>}
+                                </Link>
+                              </Tip>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </div>
+                  </div>
+                )}
+                {hasAccounts && accounts.length > 0 && collapsed && (
+                  <Tip label={accountsOpen ? "Recolher contas" : "Mostrar contas"} show>
+                    <button
+                      type="button"
+                      aria-expanded={accountsOpen}
+                      aria-label={accountsOpen ? "Recolher contas" : "Mostrar contas"}
+                      onClick={() => onAccountsOpenChange(!accountsOpen)}
+                      className="grid h-6 w-full place-items-center rounded-b-[14px] text-muted-foreground transition-colors duration-150 outline-none hover:bg-(--glass-2) hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 focus-visible:ring-inset"
+                    >
+                      <ChevronDown className={cn("size-3.5 transition-transform duration-260 ease-[cubic-bezier(.2,.7,.2,1)]", accountsOpen && "rotate-180")} />
+                    </button>
+                  </Tip>
                 )}
               </div>
             )
@@ -303,7 +333,7 @@ export function Sidebar({ badges, accounts, user, version, dev, appName, collaps
           <CommandSearch accounts={accounts} collapsed={collapsed} />
         </div>
 
-        <div className={cn("min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-width:thin]", collapsed && "[scrollbar-width:none]")}>
+        <div className={cn("min-h-0 flex-1 overflow-x-hidden overflow-y-auto", collapsed && "[scrollbar-width:none]")}>
           <NavList badges={badges} accounts={accounts} collapsed={collapsed} accountsOpen={open} onAccountsOpenChange={setAccountsOpen} />
         </div>
 

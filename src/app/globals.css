@@ -49,8 +49,8 @@
 }
 
 /* Superfície de vidro (Grafite): fundo translúcido sobre a aura da página, contorno fino e luz no topo.
-   O blur mora numa camada de fundo (::before), não no próprio card: um elemento com backdrop-filter impede o blur
-   de tudo que está dentro dele, e assim os tooltips de vidro dos gráficos conseguem desfocar as barras por trás. */
+   Sem backdrop-filter: atrás do card só existe a aura, que já é lisa; o blur não mudaria o desenho e custaria GPU a
+   cada quadro de rolagem. O fundo mora no ::before para o card não prender o blur dos tooltips que ficam dentro dele. */
 @utility glass {
   position: relative;
   isolation: isolate;
@@ -65,8 +65,6 @@
     z-index: -1;
     border-radius: inherit;
     background-color: var(--glass);
-    -webkit-backdrop-filter: blur(24px) saturate(150%);
-    backdrop-filter: blur(24px) saturate(150%);
     pointer-events: none;
   }
 }
@@ -327,6 +325,45 @@ aside[data-collapsed="true"] .nav-on {
   }
 }
 
+/* Marcas do checkbox e o X da busca (máscaras: a cor vem do fundo) */
+:root {
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.6 6.4 12 13 4.8'/%3E%3C/svg%3E");
+  --check-some: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M4 8H12'/%3E%3C/svg%3E");
+  --x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4 4 12 12M12 4 4 12'/%3E%3C/svg%3E");
+}
+/* registradas para poderem animar: a cor da barra de rolagem e o esmaecido das bordas */
+@property --sb {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --fade-l {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes edge-fade {
+  0% {
+    --fade-l: 0px;
+    --fade-r: 28px;
+  }
+  12% {
+    --fade-l: 28px;
+  }
+  88% {
+    --fade-r: 28px;
+  }
+  100% {
+    --fade-l: 28px;
+    --fade-r: 0px;
+  }
+}
+
 /* Largura da sidebar (o <html> leva data-sidebar="collapsed"|"expanded"); a barra de ações em lote usa para centralizar */
 :root {
   --sidebar-w: 16rem;
@@ -341,10 +378,16 @@ aside[data-collapsed="true"] .nav-on {
   }
   body {
     @apply bg-background text-foreground;
-    /* aura: luz suave no topo, fixa atrás de tudo; o vidro dos cards deixa passar */
-    background-image: var(--aura);
-    background-attachment: fixed;
-    background-repeat: no-repeat;
+  }
+  /* aura: luz suave no topo, fixa atrás de tudo; o vidro dos cards deixa passar. Camada própria, e não
+     background-attachment: fixed, que repinta a tela inteira a cada passo da rolagem. */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--aura) no-repeat;
+    pointer-events: none;
   }
   /* Ícones (components/icons.tsx): camada duotone no tom do próprio ícone */
   .icon .duo {
@@ -374,12 +417,228 @@ aside[data-collapsed="true"] .nav-on {
   :where(.overflow-auto, .overflow-y-auto, .overflow-x-auto, .overflow-scroll, .overflow-y-scroll) {
     position: relative;
   }
-  /* No toque, faixas que rolam de lado (chips, abas, tabelas) não mostram a barra de rolagem */
-  @media (pointer: coarse) {
-    .overflow-x-auto {
+  /* Checkbox e rádio próprios (DESIGN.md › Componentes). São os <input> de verdade, só redesenhados: formulário, teclado
+     e leitor de tela seguem iguais. ::before é o preenchimento verde que cresce do centro; ::after, a marca que se
+     desenha da esquerda para a direita. */
+  :is(input[type="checkbox"], input[type="radio"]) {
+    appearance: none;
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    vertical-align: middle;
+    border-radius: 6px;
+    background: var(--glass);
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--foreground) 48%, transparent);
+    outline: none;
+    transition:
+      box-shadow 150ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      transform 150ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  :is(input[type="radio"]) {
+    border-radius: 50%;
+  }
+  :is(input[type="checkbox"], input[type="radio"])::before,
+  :is(input[type="checkbox"], input[type="radio"])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  :is(input[type="checkbox"], input[type="radio"])::before {
+    border-radius: inherit;
+    background: linear-gradient(180deg, color-mix(in oklab, var(--primary) 82%, white), var(--primary));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+    opacity: 0;
+    transform: scale(0.3);
+    transition:
+      opacity 120ms,
+      transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  :is(input[type="checkbox"])::after {
+    background: var(--primary-foreground);
+    -webkit-mask: var(--check) center / 14px no-repeat;
+    mask: var(--check) center / 14px no-repeat;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 100ms;
+  }
+  input[type="checkbox"]:indeterminate::after {
+    -webkit-mask-image: var(--check-some);
+    mask-image: var(--check-some);
+  }
+  :is(input[type="radio"])::after {
+    inset: 5.5px;
+    border-radius: 50%;
+    background: var(--primary-foreground);
+    transform: scale(0);
+    transition: transform 100ms;
+  }
+  :is(input[type="checkbox"], input[type="radio"]):where(:checked, :indeterminate:not([type="radio"])) {
+    box-shadow: 0 5px 12px -5px var(--primary);
+  }
+  :is(input[type="checkbox"], input[type="radio"]):where(:checked, :indeterminate:not([type="radio"]))::before {
+    opacity: 1;
+    transform: none;
+  }
+  :is(input[type="checkbox"]):where(:checked, :indeterminate)::after {
+    clip-path: inset(0);
+    transition: clip-path 240ms cubic-bezier(0.3, 0.6, 0.2, 1) 70ms;
+  }
+  input[type="radio"]:checked::after {
+    transform: none;
+    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1) 70ms;
+  }
+  /* o rótulo inteiro é o alvo: o mouse em qualquer ponto dele já acende a caixa */
+  :is(input[type="checkbox"], input[type="radio"]):where(:hover, label:hover *):where(:not(:checked, :indeterminate, :disabled)) {
+    box-shadow:
+      inset 0 0 0 1.5px var(--primary),
+      0 0 0 4px color-mix(in oklab, var(--primary) 14%, transparent);
+  }
+  :is(input[type="checkbox"], input[type="radio"]):where(:active, label:active *):where(:not(:disabled)) {
+    transform: scale(0.88);
+  }
+  :is(input[type="checkbox"], input[type="radio"]):where(:focus-visible) {
+    box-shadow:
+      inset 0 0 0 1.5px var(--primary),
+      0 0 0 3px color-mix(in oklab, var(--ring) 35%, transparent);
+  }
+  :is(input[type="checkbox"], input[type="radio"]):where(:disabled) {
+    opacity: 0.5;
+  }
+  /* alto contraste do sistema apaga fundos: volta o controle nativo */
+  @media (forced-colors: active) {
+    :is(input[type="checkbox"], input[type="radio"]) {
+      appearance: auto;
+    }
+    :is(input[type="checkbox"], input[type="radio"])::before,
+    :is(input[type="checkbox"], input[type="radio"])::after {
+      content: none;
+    }
+  }
+
+  /* Campos: sem as setinhas de número do navegador (as teclas ↑↓ continuam) e com o X da busca desenhado por nós */
+  :where(input[type="number"]) {
+    appearance: textfield;
+  }
+  ::-webkit-inner-spin-button,
+  ::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+  ::-webkit-search-cancel-button {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    background: var(--muted-foreground);
+    -webkit-mask: var(--x) center / contain no-repeat;
+    mask: var(--x) center / contain no-repeat;
+    cursor: pointer;
+  }
+  ::-webkit-search-cancel-button:hover {
+    background: var(--foreground);
+  }
+  :where(input, textarea) {
+    caret-color: var(--primary);
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 30%, transparent);
+  }
+
+  /* Sanfonas (<details>): abrem e fecham deslizando a altura. O recorte deixa 4px para o anel de foco dos campos. */
+  details {
+    interpolate-size: allow-keywords;
+  }
+  :where(summary) {
+    list-style: none;
+    border-radius: 6px;
+    outline: none;
+  }
+  :where(summary)::-webkit-details-marker {
+    display: none;
+  }
+  :where(summary:focus-visible) {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 35%, transparent);
+  }
+  details::details-content {
+    height: 0;
+    overflow: clip;
+    overflow-clip-margin: 4px;
+    opacity: 0;
+    transition:
+      height 220ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      opacity 220ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      content-visibility 220ms allow-discrete;
+  }
+  details[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+
+  /* Barra de rolagem do fluxo: uma pílula fina, sem trilho nem setas. Dentro de caixas ela fica quase apagada e acende
+     (com transição, por isso a cor mora em --sb, registrada como cor) quando o mouse ou o foco entra na caixa; sob o
+     mouse engrossa e vira verde. No toque vale a barra do sistema, que já some sozinha. */
+  @media (pointer: fine) and (min-width: 768px) {
+    :root {
+      --sb: color-mix(in oklab, var(--foreground) 24%, transparent);
+    }
+    :where(.overflow-auto, .overflow-y-auto, .overflow-x-auto, .overflow-scroll, .overflow-y-scroll) {
+      --sb: color-mix(in oklab, var(--foreground) 10%, transparent);
+      transition: --sb 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    :where(.overflow-auto, .overflow-y-auto, .overflow-x-auto, .overflow-scroll, .overflow-y-scroll):where(:hover, :focus-within) {
+      --sb: color-mix(in oklab, var(--foreground) 32%, transparent);
+    }
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-button {
+      display: none;
+    }
+    ::-webkit-scrollbar-thumb {
+      min-width: 40px;
+      min-height: 40px;
+      border: 3px solid transparent;
+      border-radius: 99px;
+      background: var(--sb) padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      border-width: 2px;
+      background-color: color-mix(in oklab, var(--primary) 70%, transparent);
+    }
+    ::-webkit-scrollbar-thumb:active {
+      border-width: 2px;
+      background-color: var(--primary);
+    }
+    /* Firefox não tem ::-webkit-scrollbar: a barra fina dele, na mesma cor */
+    @supports not selector(::-webkit-scrollbar) {
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--sb) transparent;
+      }
+    }
+  }
+  /* Faixas que rolam de lado: a borda por onde ainda há conteúdo esmaece, e some ao chegar no fim. Sem nada para rolar
+     a linha do tempo fica inativa e nada esmaece. */
+  @supports (animation-timeline: scroll()) {
+    .overflow-x-auto:not(.seg) {
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+      animation: edge-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+  /* Celular e telas de toque: nada mostra barra de rolagem, nem a página (o conteúdo continua rolando com o dedo) */
+  @media (max-width: 767px), (pointer: coarse) {
+    * {
       scrollbar-width: none;
     }
-    .overflow-x-auto::-webkit-scrollbar {
+    ::-webkit-scrollbar {
       display: none;
     }
   }
@@ -511,6 +770,15 @@ html[data-busy] :is([data-slot="sheet-content"], [data-slot="dialog-content"]) :
 .page-enter > * > :nth-child(n + 6) {
   animation-delay: 250ms;
 }
+/* Faixa que rola e é seção da página: a entrada não pode tomar o lugar do esmaecido das bordas (edge-fade) */
+@supports (animation-timeline: scroll()) {
+  .page-enter > * > .overflow-x-auto:not(.seg) {
+    animation:
+      page-enter 420ms cubic-bezier(0.2, 0.7, 0.2, 1) 100ms backwards,
+      edge-fade linear both;
+    animation-timeline: auto, scroll(self inline);
+  }
+}
 
 /* Séries do gráfico de Evolução: reveladas da esquerda para a direita por recorte. `backwards` aplica o recorte já no
    primeiro quadro, então a linha nunca aparece inteira antes de animar (o desenho do Recharts piscava). */
@@ -537,7 +805,28 @@ html[data-busy] :is([data-slot="sheet-content"], [data-slot="dialog-content"]) :
   transform-origin: center;
   animation: chart-dot 220ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
+/* Roscas: abrem girando a partir do topo, por recorte cônico (não refaz as fatias, então o hover segue livre) */
+@property --sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 360deg;
+}
+@keyframes chart-sweep {
+  from {
+    --sweep: 0deg;
+    -webkit-mask-image: conic-gradient(#000 var(--sweep), transparent 0);
+    mask-image: conic-gradient(#000 var(--sweep), transparent 0);
+  }
+  to {
+    -webkit-mask-image: conic-gradient(#000 var(--sweep), transparent 0);
+    mask-image: conic-gradient(#000 var(--sweep), transparent 0);
+  }
+}
+.chart-sweep {
+  animation: chart-sweep 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
 @media (prefers-reduced-motion: reduce) {
+  .chart-sweep,
   .chart-reveal,
   .chart-dot {
     animation: none;
@@ -570,8 +859,11 @@ html[data-busy] :is([data-slot="sheet-content"], [data-slot="dialog-content"]) :
     linear-gradient(#000 0 0);
   mask-composite: exclude;
 }
-/* Controle segmentado do canvas (abas, período): trilho de vidro; o item ativo é vidro mais claro com sombra */
+/* Controle segmentado (components/seg.tsx, <Seg>): trilho de vidro e uma pílula só, que desliza até o item escolhido
+   (Tap Pill Glide). Antes de o JS ligar (sem data-glide) o próprio item ativo pinta o fundo, sem piscar. */
 .seg {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   gap: 2px;
   padding: 3px;
@@ -580,6 +872,8 @@ html[data-busy] :is([data-slot="sheet-content"], [data-slot="dialog-content"]) :
   background: var(--glass);
 }
 .seg > * {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   height: 32px;
@@ -589,18 +883,63 @@ html[data-busy] :is([data-slot="sheet-content"], [data-slot="dialog-content"]) :
   font-size: 13px;
   font-weight: 500;
   transition:
-    background 200ms,
-    color 200ms;
+    color 200ms,
+    scale 150ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  cursor: pointer;
+  outline: none;
+}
+/* toque: o item afunda sob o dedo e a pílula já está a caminho */
+.seg > :active {
+  scale: 0.95;
+}
+.seg > :is(:focus-visible, :has(:focus-visible)) {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 35%, transparent);
 }
 .seg > :hover {
   color: var(--foreground);
 }
-.seg > :is([aria-current="page"], [aria-current="true"], [aria-pressed="true"], [aria-selected="true"]) {
-  background: var(--glass-2);
+.seg:not(:has([data-seg-pending])) > :is([aria-current="page"], [aria-current="true"], [aria-pressed="true"], :has(> input:checked)),
+.seg > :has(> [data-seg-pending]) {
   color: var(--foreground);
+}
+.seg > .seg-pill,
+.nav-slide > .nav-slide-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  height: 0;
+  padding: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+.seg[data-glide] > .seg-pill,
+.nav-slide[data-glide] > .nav-slide-pill {
+  visibility: visible;
+}
+.seg > .seg-pill,
+.seg:not([data-glide]) > :is([aria-current="page"], [aria-current="true"], [aria-pressed="true"], :has(> input:checked)) {
+  background: var(--glass-2);
   box-shadow:
     inset 0 0 0 1px var(--glass-b),
     0 4px 14px -6px rgb(0 0 0 / 0.35);
+}
+/* A mesma pílula no menu lateral de Configurações, com o marcador da sidebar */
+.nav-slide {
+  position: relative;
+  isolation: isolate;
+}
+.nav-slide > * {
+  position: relative;
+  z-index: 1;
+}
+.nav-slide > .nav-slide-pill {
+  @apply nav-on;
+  border-radius: 0.75rem;
+}
+.nav-slide[data-glide] > [aria-current="page"] {
+  background: none;
+  box-shadow: none;
 }
 /* Selo pequeno do canvas (parcela, manual, pendente): vidro, mono 11px. .tag-ai = sugestão da IA, no tom primário.
    Na camada de componentes para que utilitários de cor (text-warning, bg-income/10…) consigam tingir o selo. */

@@ -1,7 +1,7 @@
 "use client"
 
 import { X } from "@/components/icons"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { Undo } from "@/app/(app)/transacoes/actions"
 import { Button } from "@/components/ui/button"
 import { toastUndo } from "@/components/undo"
@@ -39,7 +39,7 @@ export function BulkBar({ formId, action, children }: { formId: string; action: 
   }, [formId])
   const clear = () => {
     boxes(formId).forEach((b) => (b.checked = false))
-    setCount(0)
+    document.dispatchEvent(new Event("change")) // atualiza a contagem e o checkbox do cabeçalho
   }
   return (
     <form
@@ -49,7 +49,7 @@ export function BulkBar({ formId, action, children }: { formId: string; action: 
         clear()
       }}
       hidden={count === 0}
-      className="fixed bottom-20 left-1/2 z-40 flex -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl bg-foreground py-2 pr-2 pl-4 text-background shadow-lg md:bottom-6 md:left-[calc(50%+var(--sidebar-w)/2)]"
+      className="fixed bottom-20 left-1/2 z-40 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 animate-in fade-in-0 slide-in-from-bottom-3 duration-200 ease-[cubic-bezier(.2,.7,.2,1)] flex-wrap items-center gap-2 rounded-xl bg-foreground py-2 pr-2 pl-4 text-background shadow-lg md:bottom-6 md:left-[calc(50%+var(--sidebar-w)/2)]"
       role="toolbar"
       aria-label="Ações em lote"
     >
@@ -62,13 +62,27 @@ export function BulkBar({ formId, action, children }: { formId: string; action: 
   )
 }
 
-/** Checkbox do cabeçalho: marca/desmarca todas as linhas do formulário. */
+/** Checkbox do cabeçalho: marca/desmarca todas as linhas do formulário; com só parte marcada mostra um traço. */
 export function SelectAll({ formId }: { formId: string }) {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const update = () => {
+      const all = boxes(formId)
+      const n = all.filter((b) => b.checked).length
+      if (!ref.current) return
+      ref.current.checked = n > 0 && n === all.length
+      ref.current.indeterminate = n > 0 && n < all.length
+    }
+    document.addEventListener("change", update)
+    update()
+    return () => document.removeEventListener("change", update)
+  }, [formId])
   return (
     <input
+      ref={ref}
       type="checkbox"
       aria-label="Selecionar todas"
-      className="size-4 accent-primary"
+     
       onChange={(e) => {
         boxes(formId).forEach((b) => (b.checked = e.currentTarget.checked))
         document.dispatchEvent(new Event("change"))

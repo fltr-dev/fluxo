@@ -66,9 +66,9 @@ const RuleSwitch = ({ rule }: { rule: Rule }) => (
       role="switch"
       aria-checked={rule.active}
       aria-label={`Regra ${rule.pattern} ativa`}
-      className={cn("relative h-5 w-9 rounded-full transition-colors after:absolute after:-inset-3", rule.active ? "bg-primary" : "bg-input")}
+      className={cn("group/sw relative h-5 w-9 rounded-full transition-colors after:absolute after:-inset-3", rule.active ? "bg-primary" : "bg-input")}
     >
-      <span className={cn("absolute top-0.5 left-0.5 size-4 rounded-full bg-background shadow transition-transform", rule.active && "translate-x-4")} />
+      <span className={cn("absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-background shadow transition-[translate,width] duration-200 ease-[cubic-bezier(.2,.7,.2,1)] group-active/sw:w-5", rule.active && "translate-x-4 group-active/sw:translate-x-3")} />
     </button>
   </form>
 )

@@ -1,3 +1,4 @@
+import { Seg, SegLink } from "@/components/seg"
 import { ArrowDownRight, ArrowUpRight, Banknote, CalendarDays, ChartColumn, ChartLine, ChartPie, Coins, Landmark, Percent, Plus, Star, Target, TrendingUp, Wallet } from "@/components/icons"
 import Link from "next/link"
 import { Empty, hide } from "@/components/bits"
@@ -6,12 +7,12 @@ import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { addMonths, monthOf, today } from "@/lib/domain/dates"
 import { CLASS_INFO, TRADE_LABEL } from "@/lib/domain/investments"
-import { brl, monthLabel, signedPct } from "@/lib/format"
+import { brl, monthLabel, monthsShort, signedPct } from "@/lib/format"
 import { firstHistoryMonth, incomeOverview, portfolioHistory, portfolioSummary } from "@/lib/investments"
 import { cn } from "@/lib/utils"
 import { AssetBadge, CardHead, ClassDot, InvestDialogs, InvestHeader } from "./shared"
 
-const PERIODS = { "6m": "6M", "12m": "12M", ano: "No ano", tudo: "Tudo" } as const
+const PERIODS = { "6m": monthsShort(6), "12m": monthsShort(12), ano: "No ano", tudo: "Tudo" } as const
 type PeriodKey = keyof typeof PERIODS
 
 const pct1 = (n: number) => `${(n * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
@@ -35,13 +36,13 @@ export default async function InvestmentsPage({ searchParams }: PageProps<"/inve
 
   const header = (
     <InvestHeader active="/investimentos" path={path}>
-      <nav className="seg" aria-label="Período">
+      <Seg as="nav" aria-label="Período">
         {(Object.keys(PERIODS) as PeriodKey[]).map((k) => (
-          <Link key={k} href={k === "12m" ? path : `${path}?periodo=${k}`} scroll={false} aria-current={k === period ? "true" : undefined}>
+          <SegLink key={k} href={k === "12m" ? path : `${path}?periodo=${k}`} scroll={false} aria-current={k === period ? "true" : undefined}>
             {PERIODS[k]}
-          </Link>
+          </SegLink>
         ))}
-      </nav>
+      </Seg>
     </InvestHeader>
   )
 

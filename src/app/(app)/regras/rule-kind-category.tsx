@@ -1,5 +1,6 @@
 "use client"
 
+import { Seg } from "@/components/seg"
 import { Eye, LoaderCircle } from "@/components/icons"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
@@ -100,15 +101,14 @@ export function RuleForm({ rule, accounts, options, returnTo }: Props) {
       {rule.id && <input type="hidden" name="id" value={rule.id} />}
       <fieldset className="grid gap-1.5">
         <legend className="mb-1.5 text-sm font-medium">Descrição da transação</legend>
-        {/* o mesmo trilho de vidro do `.seg`, com rádios (o `.seg` só acende por aria-current/pressed) */}
-        <div className="grid grid-cols-4 gap-0.5 rounded-xl border border-(--glass-b) bg-(--glass) p-[3px]">
+        <Seg className="grid! grid-cols-4">
           {(Object.keys(MATCH_SHORT) as MatchType[]).map((v) => (
-            <label key={v} className="flex h-8 cursor-pointer items-center justify-center rounded-[9px] px-0.5 text-center text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors duration-200 hover:text-foreground has-checked:bg-(--glass-2) has-checked:text-foreground has-checked:shadow-[inset_0_0_0_1px_var(--glass-b),0_4px_14px_-6px_rgb(0_0_0/0.35)] has-focus-visible:ring-3 has-focus-visible:ring-ring/35 sm:text-[13px]">
+            <label key={v} className="justify-center px-0.5! text-xs! whitespace-nowrap sm:text-[13px]!">
               <input type="radio" name="matchType" value={v} checked={matchType === v} onChange={() => setMatchType(v)} className="sr-only" />
               {MATCH_SHORT[v]}
             </label>
           ))}
-        </div>
+        </Seg>
         <input name="pattern" required maxLength={200} value={pattern} onChange={(e) => setPattern(e.target.value)} aria-label="Padrão" placeholder="Ex.: UBER" className={cn(fieldClass, "mt-1 font-mono")} />
         <span className="text-xs text-muted-foreground">{MATCH_HINT[matchType]}</span>
       </fieldset>
@@ -184,7 +184,7 @@ export function RuleForm({ rule, accounts, options, returnTo }: Props) {
       </section>
 
       <label className="flex items-start gap-2.5 text-sm">
-        <input type="checkbox" name="apply" defaultChecked className="mt-0.5 size-4 accent-primary" />
+        <input type="checkbox" name="apply" defaultChecked className="mt-0.5" />
         <span className="grid">
           <span className="font-medium">
             Aplicar às {preview?.change ? <span className="num">{preview.change} </span> : ""}transações existentes

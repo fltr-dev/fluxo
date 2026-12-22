@@ -1,3 +1,4 @@
+import { Seg, SegLink } from "@/components/seg"
 import { asc, isNotNull, sql } from "drizzle-orm"
 import { ArrowLeftRight, ArrowRight, ChevronRight, Lock, Merge, Pencil, Plus, Tag, Tags, Trash2 } from "@/components/icons"
 import { CardHead } from "@/app/(app)/investimentos/shared"
@@ -132,14 +133,14 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/categ
         <Card className="gap-0 pb-0">
           {/* segmentado de vidro (o de Proventos e Relatórios), com a contagem de cada aba em mono */}
           <div className="px-5 pb-4">
-            <nav className="seg max-w-full overflow-x-auto" aria-label="Tipo de categoria">
+            <Seg as="nav" className="max-w-full overflow-x-auto" aria-label="Tipo de categoria">
               {TABS.map(([k, l]) => (
-                <Link key={k} href={withParams(sp, { tipo: k === "EXPENSE" ? undefined : k })} aria-current={tab === k ? "page" : undefined} className="shrink-0 gap-1.5 whitespace-nowrap">
+                <SegLink key={k} href={withParams(sp, { tipo: k === "EXPENSE" ? undefined : k })} aria-current={tab === k ? "page" : undefined} className="shrink-0 gap-1.5 whitespace-nowrap">
                   {l}
                   <span className="num text-[11px] text-muted-foreground">{count(k)}</span>
-                </Link>
+                </SegLink>
               ))}
-            </nav>
+            </Seg>
           </div>
           <div className={cn(OVERLINE, "flex h-9 items-center justify-between gap-3 border-t bg-foreground/[0.03] pr-14 pl-5")}>
             <span>Categoria</span>

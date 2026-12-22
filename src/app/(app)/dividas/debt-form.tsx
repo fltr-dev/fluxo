@@ -1,5 +1,6 @@
 "use client"
 
+import { Segmented } from "@/components/seg"
 import { Tip } from "@/components/ui/tooltip"
 import { DateInput } from "@/components/date-input"
 import { Lock, Plus, X } from "@/components/icons"
@@ -51,18 +52,6 @@ export const EMPTY_DEBT: DebtFormValue = {
   date: "",
   remindDaysBefore: 1,
   recur: { every: 1, unit: "MONTH", label: "", amount: 0, start: "", next: null, end: "" },
-}
-
-function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
-  return (
-    <div className="flex rounded-lg bg-muted p-[3px]" role="group" aria-label={label}>
-      {options.map((o) => (
-        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={cn("h-8 flex-1 rounded-md px-1 text-[13px] font-semibold text-muted-foreground transition-colors sm:text-sm", value === o.value && "bg-card text-foreground shadow-sm")}>
-          {o.label}
-        </button>
-      ))}
-    </div>
-  )
 }
 
 const REMIND = [
@@ -203,7 +192,7 @@ export function DebtForm({ action, initial, closeHref, editing, start }: { actio
       <span className="text-sm font-medium">Lembrete</span>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Lembrete">
         {REMIND.map((r) => (
-          <button key={r.value} type="button" aria-pressed={(v.remindDaysBefore ?? -1) === r.value} onClick={() => set("remindDaysBefore", r.value)} className={cn("h-8 rounded-full border px-3 text-sm font-medium text-muted-foreground", (v.remindDaysBefore ?? -1) === r.value && "border-primary bg-primary/10 text-primary")}>
+          <button key={r.value} type="button" aria-pressed={(v.remindDaysBefore ?? -1) === r.value} onClick={() => set("remindDaysBefore", r.value)} className={cn("h-8 rounded-full border px-3 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground", (v.remindDaysBefore ?? -1) === r.value && "border-primary bg-primary/10 text-primary")}>
             {r.label}
           </button>
         ))}

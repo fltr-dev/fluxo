@@ -60,14 +60,14 @@ export function AccountEditSheet({ account, closeHref }: { account: Account; clo
             <span className="text-sm font-medium">Compõe a reserva de emergência</span>
             <span className="text-xs text-muted-foreground">O saldo entra no cálculo da reserva.</span>
           </span>
-          <input type="checkbox" name="isEmergencyReserve" defaultChecked={account.isEmergencyReserve} className="size-4 accent-primary" />
+          <input type="checkbox" name="isEmergencyReserve" defaultChecked={account.isEmergencyReserve} />
         </label>
         <label className="flex items-center justify-between gap-4 rounded-xl border p-3.5">
           <span className="grid">
             <span className="text-sm font-medium">Arquivada</span>
             <span className="text-xs text-muted-foreground">Some do patrimônio, da sidebar e dos seletores; o histórico fica.</span>
           </span>
-          <input type="checkbox" name="archived" defaultChecked={account.archived} className="size-4 accent-primary" />
+          <input type="checkbox" name="archived" defaultChecked={account.archived} />
         </label>
         <FormActions>
           <CancelLink href={closeHref} />

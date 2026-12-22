@@ -1,3 +1,4 @@
+import { Seg, SegLink } from "@/components/seg"
 import { ChartPie, Plus, RefreshCw } from "@/components/icons"
 import Link from "next/link"
 import { PageTitle } from "@/components/bits"
@@ -46,13 +47,13 @@ export async function InvestHeader({ active, path, children }: { active: (typeof
         </Link>
       </PageTitle>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav className="seg" aria-label="Seções de investimentos">
+        <Seg as="nav" aria-label="Seções de investimentos">
           {TABS.map((t) => (
-            <Link key={t.href} href={t.href} aria-current={t.href === active ? "page" : undefined}>
+            <SegLink key={t.href} href={t.href} aria-current={t.href === active ? "page" : undefined}>
               {t.label}
-            </Link>
+            </SegLink>
           ))}
-        </nav>
+        </Seg>
         {children}
       </div>
     </div>

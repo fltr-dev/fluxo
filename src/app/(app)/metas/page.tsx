@@ -83,7 +83,7 @@ function GoalForm({ goal, accounts, action, footer = true }: { goal?: Goal; acco
         <div className="grid gap-1.5 rounded-xl border p-3">
           {accounts.map((a) => (
             <label key={a.id} className="flex items-center gap-2.5 text-sm">
-              <input type="checkbox" name="accountIds" value={a.id} defaultChecked={goal?.accountIds.includes(a.id)} className="size-4 accent-primary" />
+              <input type="checkbox" name="accountIds" value={a.id} defaultChecked={goal?.accountIds.includes(a.id)} />
               {a.name}
             </label>
           ))}
