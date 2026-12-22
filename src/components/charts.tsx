@@ -113,7 +113,8 @@ export function NetWorthArea({
     <div className="grid gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+          {/* no celular os selos encolhem e o "no mês" sai (fica para o leitor de tela), para os dois caberem lado a lado */}
+          <div className="flex flex-wrap items-center gap-2 max-sm:gap-1.5 max-sm:[&>.tag]:px-2.5! max-sm:[&>.tag]:text-[11px]!">
             <span className="tag" title="Contas + investimentos − fatura aberta dos cartões">
               Patrimônio Líquido
             </span>
@@ -125,7 +126,8 @@ export function NetWorthArea({
                     <span tabIndex={0} className={cn("tag num cursor-default outline-none focus-visible:ring-2 focus-visible:ring-white/40", month >= 0 ? "tag-up" : "tag-down")}>
                       {month >= 0 ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />}
                       {hide(`${month >= 0 ? "+" : "−"}${brl(Math.abs(month))}`)}
-                      {monthPct != null && ` · ${signedPct(monthPct).replace(/^[+−-]/, "")}`} no mês
+                      {monthPct != null && ` · ${signedPct(monthPct).replace(/^[+−-]/, "")}`}
+                      <span className="max-sm:sr-only">no mês</span>
                     </span>
                   }
                 />

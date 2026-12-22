@@ -87,8 +87,9 @@ export function SettingsProvider({ children, ...props }: Props) {
     <Ctx.Provider value={api}>
       {children}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[calc(100svh-2rem)] gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-3xl">
-          <div className="grid min-h-0 md:min-h-[30rem] md:grid-cols-[13.5rem_minmax(0,1fr)]">
+        <DialogContent className="max-h-[calc(100svh-2rem)] grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-3xl">
+          {/* minmax(0,…): as abas rolam de lado e o conteúdo rola na vertical, em vez de esticar o modal para fora da tela */}
+          <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] md:min-h-[min(30rem,calc(100svh-2rem))] md:grid-cols-[13.5rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
             <div className="flex flex-col gap-1 border-b border-(--glass-b) bg-foreground/[0.025] p-3 md:border-r md:border-b-0 md:p-4">
               <DialogTitle className="px-2 pt-1 pb-2 text-lg font-semibold tracking-[-0.01em] md:pb-4">Configurações</DialogTitle>
               <DialogDescription className="sr-only">Conta, aparência, avisos e informações do sistema</DialogDescription>
