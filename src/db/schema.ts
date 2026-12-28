@@ -402,6 +402,7 @@ export const pushSubscriptions = pgTable("push_subscriptions", {
 // Linha única (id = 1)
 export const notificationSettings = pgTable("notification_settings", {
   id: integer().primaryKey().default(1),
+  // Sem uso: o horário é o do cron (vercel.json). A coluna fica só para não exigir migração.
   pushHour: integer().notNull().default(9),
   notifyDue: boolean().notNull().default(true),
   notifyOverdue: boolean().notNull().default(true),

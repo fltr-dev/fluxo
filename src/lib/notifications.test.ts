@@ -56,10 +56,10 @@ describe("avisos", () => {
   })
 
   it("o job manda push dos pendentes uma vez e marca como enviado", async () => {
-    const r = await n.runNotificationJob({ ignoreHour: true })
+    const r = await n.runNotificationJob()
     expect(r.pushed).toBe(2)
     expect(sent.map((s) => s.title.replace(/\u00a0/g, " ")).sort()).toEqual(["Amanhã: parcela de Ana", "Dívida atrasada: Atrasada · R$ 100,00"])
-    expect((await n.runNotificationJob({ ignoreHour: true })).pushed).toBe(0)
+    expect((await n.runNotificationJob()).pushed).toBe(0)
   })
 
   it("sem chaves de push, os avisos continuam pendentes para depois", async () => {
@@ -67,13 +67,21 @@ describe("avisos", () => {
     await debtsLib.payInstallment({ debtId: views.find((v) => v.debt.creditor === "Atrasada")!.debt.id, installmentId: views.find((v) => v.debt.creditor === "Atrasada")!.ev.rows[0].id, amount: 100, date: now })
     await testDb.update(schema.notifications).set({ pushedAt: null })
     configured = false
-    expect((await n.runNotificationJob({ ignoreHour: true })).pushed).toBe(0)
+    expect((await n.runNotificationJob()).pushed).toBe(0)
     configured = true
-    expect((await n.runNotificationJob({ ignoreHour: true })).pushed).toBe(2)
+    expect((await n.runNotificationJob()).pushed).toBe(2)
+  })
+
+  it("aviso com mais de 2 dias não vai por push", async () => {
+    const age = (h: number) => testDb.update(schema.notifications).set({ pushedAt: null, createdAt: new Date(Date.now() - h * 3_600_000) })
+    await age(49)
+    expect((await n.runNotificationJob()).pushed).toBe(0)
+    await age(47)
+    expect((await n.runNotificationJob()).pushed).toBe(2)
   })
 
   it("salva configurações e respeita tipos desligados", async () => {
-    await n.saveNotifySettings({ notifyLimit: false, pushHour: 8 })
-    expect(await n.getNotifySettings()).toMatchObject({ notifyLimit: false, pushHour: 8, notifyDue: true })
+    await n.saveNotifySettings({ notifyLimit: false })
+    expect(await n.getNotifySettings()).toMatchObject({ notifyLimit: false, notifyDue: true })
   })
 })

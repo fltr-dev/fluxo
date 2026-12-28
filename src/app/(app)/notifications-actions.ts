@@ -19,7 +19,7 @@ export async function markAllNotificationsRead() {
   refresh()
 }
 
-const patch = z.object({ pushHour: z.number().int().min(0).max(23), notifyDue: z.boolean(), notifyOverdue: z.boolean(), notifySalary: z.boolean(), notifyLimit: z.boolean() }).partial()
+const patch = z.object({ notifyDue: z.boolean(), notifyOverdue: z.boolean(), notifySalary: z.boolean(), notifyLimit: z.boolean() }).partial()
 
 export async function updateNotifySettings(input: z.input<typeof patch>) {
   await requireUser()

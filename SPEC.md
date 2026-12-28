@@ -224,7 +224,7 @@ debt_items        id, debt_id, description, quantity, unit_amount
 debt_installments id, debt_id, number, amount, paid_on?, transaction_id?, due_override?  (unique debt_id+number)
 notifications     id, kind, title, body, href?, dedupe_key (unique), created_at, read_at?, pushed_at?
 push_subscriptions id, endpoint (unique), p256dh, auth, label?
-notification_settings id (=1), push_hour, notify_due, notify_overdue, notify_salary, notify_limit
+notification_settings id (=1), push_hour (sem uso), notify_due, notify_overdue, notify_salary, notify_limit
 chat_conversations id, title, archived, created_at, updated_at
 chat_messages     id, conversation_id, role(user|assistant), content (blocos da API, jsonb), cards? (jsonb), created_at
 chat_attachments  id, message_id, name, media_type, size, data (base64)

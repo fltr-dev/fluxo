@@ -4,7 +4,6 @@ import { BellRing, Smartphone } from "@/components/icons"
 import { useEffect, useState, useTransition } from "react"
 import { sendTestPush, updateNotifySettings } from "@/app/(app)/notifications-actions"
 import { IconCircle } from "@/components/bits"
-import { FormSelect } from "@/components/form-select"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import type { NotifySettings } from "@/lib/domain/notifications"
@@ -12,7 +11,7 @@ import { cn } from "@/lib/utils"
 
 export type NotifyProps = { settings: NotifySettings; configured: boolean; publicKey: string; demo: boolean }
 
-const TYPES: { key: keyof Omit<NotifySettings, "pushHour">; label: string; hint: string }[] = [
+const TYPES: { key: keyof NotifySettings; label: string; hint: string }[] = [
   { key: "notifyDue", label: "Parcela perto de vencer", hint: "Conforme o lembrete de cada dívida (no dia, 1 ou 3 dias antes)" },
   { key: "notifyOverdue", label: "Dívida atrasada", hint: "Quando uma parcela passa do vencimento sem pagamento" },
   { key: "notifySalary", label: "Salário caiu", hint: "Quando a entrada na categoria Salário aparece, com as parcelas da semana" },
@@ -22,8 +21,6 @@ const TYPES: { key: keyof Omit<NotifySettings, "pushHour">; label: string; hint:
 // Mesmos padrões do modal de Configurações (settings-dialog.tsx): rótulo overline mono e caixa de vidro
 const OVERLINE = "font-mono text-[10.5px] leading-[14px] font-medium tracking-[0.09em] text-muted-foreground uppercase"
 const GLASS_BOX = "rounded-2xl border border-(--glass-b) bg-(--glass)"
-
-const HOURS = Array.from({ length: 16 }, (_, i) => i + 6).map((h) => ({ value: String(h), label: `${String(h).padStart(2, "0")}:00` }))
 
 function keyToBytes(b64: string) {
   const pad = "=".repeat((4 - (b64.length % 4)) % 4)
@@ -35,7 +32,7 @@ const deviceLabel = () => (/iPhone|iPad/.test(navigator.userAgent) ? "iPhone/iPa
 
 type Support = "checking" | "unsupported" | "ready"
 
-/** Configurações › Avisos: push neste aparelho, horário e quais avisos você quer receber. */
+/** Configurações › Avisos: push neste aparelho e quais avisos você quer receber. */
 export function NotificationSettings({ settings: initial, configured, publicKey, demo }: NotifyProps) {
   const [s, setS] = useState(initial)
   const [support, setSupport] = useState<Support>("checking")
@@ -107,7 +104,7 @@ export function NotificationSettings({ settings: initial, configured, publicKey,
     <div className="grid max-w-xl gap-7">
       <div className="grid gap-1">
         <h3 className="font-heading text-base font-semibold tracking-[-0.01em]">Avisos e Push</h3>
-        <p className="text-sm text-muted-foreground">O sino do topo sempre funciona; o push leva os mesmos avisos para a tela do celular.</p>
+        <p className="text-sm text-muted-foreground">O sino do topo sempre funciona; o push leva os mesmos avisos para a tela do celular, uma vez por dia, por volta das 9h (Brasília).</p>
       </div>
 
       <section className={cn(GLASS_BOX, "grid gap-3 p-4")}>
@@ -153,16 +150,6 @@ export function NotificationSettings({ settings: initial, configured, publicKey,
             {msg.text}
           </p>
         )}
-      </section>
-
-      <section className="grid gap-2.5">
-        <h4 className={OVERLINE}>Horário do Resumo</h4>
-        <div className="flex items-center gap-3">
-          <div className="w-32 shrink-0">
-            <FormSelect value={String(s.pushHour)} onValueChange={(v) => save({ pushHour: Number(v) })} options={HOURS} aria-label="Horário do push" disabled={demo} />
-          </div>
-          <p className="text-xs text-muted-foreground">O envio acontece uma vez por dia, a partir desse horário (fuso de Brasília), conforme o agendamento do servidor.</p>
-        </div>
       </section>
 
       <section className="grid gap-2.5">

@@ -6,9 +6,9 @@ import type { DueRow } from "./debts"
 
 export type NotificationKind = "DEBT_DUE" | "DEBT_OVERDUE" | "SALARY" | "LIMIT" | "SYSTEM"
 export type Draft = { kind: NotificationKind; title: string; body: string; href: string | null; dedupeKey: string }
-export type NotifySettings = { pushHour: number; notifyDue: boolean; notifyOverdue: boolean; notifySalary: boolean; notifyLimit: boolean }
+export type NotifySettings = { notifyDue: boolean; notifyOverdue: boolean; notifySalary: boolean; notifyLimit: boolean }
 
-export const DEFAULT_NOTIFY: NotifySettings = { pushHour: 9, notifyDue: true, notifyOverdue: true, notifySalary: true, notifyLimit: true }
+export const DEFAULT_NOTIFY: NotifySettings = { notifyDue: true, notifyOverdue: true, notifySalary: true, notifyLimit: true }
 
 export type NotifyInput = {
   today: string
