@@ -1,5 +1,5 @@
 import "server-only"
-import { desc, eq, isNull, sql } from "drizzle-orm"
+import { and, desc, eq, gte, isNull, sql } from "drizzle-orm"
 import { db, notificationSettings, notifications } from "@/db"
 import { monthEnd, monthOf, monthStart, today } from "./domain/dates"
 import { buildNotifications, DEFAULT_NOTIFY, type NotifySettings } from "./domain/notifications"
@@ -9,7 +9,7 @@ import { limitsWithUsage } from "./queries"
 
 export async function getNotifySettings(): Promise<NotifySettings> {
   const [row] = await db.select().from(notificationSettings).where(eq(notificationSettings.id, 1))
-  return row ? { pushHour: row.pushHour, notifyDue: row.notifyDue, notifyOverdue: row.notifyOverdue, notifySalary: row.notifySalary, notifyLimit: row.notifyLimit } : DEFAULT_NOTIFY
+  return row ? { notifyDue: row.notifyDue, notifyOverdue: row.notifyOverdue, notifySalary: row.notifySalary, notifyLimit: row.notifyLimit } : DEFAULT_NOTIFY
 }
 
 export async function saveNotifySettings(patch: Partial<NotifySettings>) {
@@ -63,17 +63,17 @@ export async function listNotifications(limit = 20) {
 export const markRead = (id: number) => db.update(notifications).set({ readAt: new Date() }).where(eq(notifications.id, id))
 export const markAllRead = () => db.update(notifications).set({ readAt: new Date() }).where(isNull(notifications.readAt))
 
-const brtHour = () => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", hour12: false }).format(new Date())) % 24
+// Aviso mais velho que isso só fica no sino: por push já chegaria desatualizado ("Amanhã: parcela…").
+const PUSH_MAX_AGE_MS = 2 * 24 * 60 * 60 * 1000
 
-/**
- * Cron diário: gera os avisos e manda por push os que ainda não foram, quando já passou do horário escolhido.
- * (Com o cron uma vez ao dia o horário real é o do agendamento; rodando de hora em hora, vale o escolhido.)
- */
-export async function runNotificationJob({ ignoreHour = false } = {}) {
+/** Cron diário: gera os avisos e manda por push os recentes que ainda não foram. O horário é o do agendamento em vercel.json. */
+export async function runNotificationJob() {
   await generateNotifications()
-  const settings = await getNotifySettings()
-  if (!ignoreHour && brtHour() < settings.pushHour) return { pushed: 0, waiting: true }
-  const pending = await db.select().from(notifications).where(isNull(notifications.pushedAt)).orderBy(notifications.createdAt)
+  const pending = await db
+    .select()
+    .from(notifications)
+    .where(and(isNull(notifications.pushedAt), gte(notifications.createdAt, new Date(Date.now() - PUSH_MAX_AGE_MS))))
+    .orderBy(notifications.createdAt)
   let pushed = 0
   for (const n of pending) {
     const r = await sendToAll({ title: n.title, body: n.body, href: n.href, tag: n.dedupeKey })
@@ -84,5 +84,5 @@ export async function runNotificationJob({ ignoreHour = false } = {}) {
       pushed += r.sent
     }
   }
-  return { pushed, waiting: false }
+  return { pushed }
 }
