@@ -16,6 +16,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { APP } from "@/lib/app-info"
 import { accountLook } from "@/lib/banks"
 import { ago } from "@/lib/format"
+import { loadDebts, type DebtView } from "@/lib/debts"
 import { ensureNotifications, getNotifySettings, listNotifications } from "@/lib/notifications"
 import { pushConfigured, vapidPublicKey } from "@/lib/push"
 import { listAccounts, shellStatus } from "@/lib/queries"
@@ -25,6 +26,19 @@ import { syncNow } from "./contas/actions"
 
 // O botão "Sincronizar" do topo roda a sync numa Server Action em qualquer tela
 export const maxDuration = 60
+
+/** Selo de Dívidas no menu: quantas estão em aberto; âmbar se algo vence em breve, vermelho se há atraso. */
+function debtsBadge(views: DebtView[]) {
+  const open = views.filter((v) => v.ev.remaining > 0)
+  if (!open.length) return undefined
+  const late = open.filter((v) => v.ev.status === "overdue").length
+  const soon = open.filter((v) => v.ev.status === "soon").length
+  return {
+    count: open.length,
+    tone: late ? ("danger" as const) : soon ? ("warn" as const) : undefined,
+    label: `${open.length} em aberto${late ? `, ${late} em atraso` : soon ? `, ${soon} ${soon === 1 ? "vence" : "vencem"} em breve` : ""}`,
+  }
+}
 
 async function logout() {
   "use server"
@@ -36,15 +50,17 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Login trocado em Configurações: sessões antigas deixam de valer
   if (!(await sessionIsCurrent(session?.user))) redirect("/login?error=expired")
 
-  // Nome salvo em Configurações › Conta; sem ele, o usuário de entrada
-  const savedName = (await ownerName()) ?? ""
-  const user = { name: savedName || session?.user?.name || "Você", email: session?.user?.email ?? "" }
-  const demo = session?.user?.role === "demo"
-  // Sino: gera os avisos que faltam e lê os recentes; um erro aqui nunca derruba a tela
-  const [bell, notify] = await Promise.all([
+  // Sino: gera os avisos que faltam e lê os recentes; um erro aqui (ou nas dívidas) nunca derruba a tela
+  const [owner, bell, notify, debts] = await Promise.all([
+    ownerName(),
     ensureNotifications().then(() => listNotifications(15)).catch(() => ({ items: [], unread: 0 })),
     getNotifySettings().catch(() => undefined),
+    loadDebts().then((d) => debtsBadge(d.views)).catch(() => undefined),
   ])
+  // Nome salvo em Configurações › Conta; sem ele, o usuário de entrada
+  const savedName = owner ?? ""
+  const user = { name: savedName || session?.user?.name || "Você", email: session?.user?.email ?? "" }
+  const demo = session?.user?.role === "demo"
   const bellItems: BellItem[] = bell.items.map((n) => ({ id: n.id, kind: n.kind, title: n.title, body: n.body, href: n.href, createdAt: n.createdAt.toISOString(), read: n.readAt != null }))
   const run = status.lastRun
   const syncError = status.connectionErrors.length > 0 || run?.status === "ERROR"
@@ -53,7 +69,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     .map((a) => ({ id: a.id, name: a.name, look: accountLook({ name: a.name, bank: a.bank, color: a.color, institution: a.institution }), investment: a.investmentId != null }))
   // Cada ativo da carteira tem a sua conta; na lista lateral eles ficariam dezenas: aparecem em Investimentos
   const sidebarAccounts = activeAccounts.filter((a) => !a.investment)
-  const badges = { "/transacoes": status.uncategorized, ...(syncError && { "/contas": "danger" as const }) }
+  const badges = { "/transacoes": status.uncategorized, ...(syncError && { "/contas": "danger" as const }), ...(debts && { "/dividas": debts }) }
   const accountsOpen = jar.get("sidebar-accounts")?.value !== "closed"
 
   return (

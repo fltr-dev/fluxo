@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { dueBetween, dueDateOf, evaluateDebt, itemsTotal, payoffMonth, salaryModel, salaryOn, scheduleLabel, splitAmount, type DebtInput, type Schedule } from "./debts"
+import { delayLabel, dueBetween, dueDateOf, evaluateDebt, itemsTotal, payDelay, payoffMonth, salaryModel, salaryOn, scheduleLabel, splitAmount, type DebtInput, type Schedule } from "./debts"
 
 const none: Schedule = { kind: "NONE", day: null, offsetDays: 1, date: null, startMonth: null }
 const salary = salaryModel(["2026-08-05", "2026-09-07", "2026-10-05"])
@@ -88,5 +88,14 @@ describe("situação da dívida", () => {
     const list = [{ debt: joao, ev }]
     expect(dueBetween(list, "2026-10-17", "2026-12-31").map((x) => x.row.due)).toEqual(["2026-11-07", "2026-12-07", "2027-01-07"].slice(0, 2))
     expect(payoffMonth([ev])).toBe("2027-01")
+  })
+})
+
+describe("antecedência e atraso do pagamento", () => {
+  it("conta os dias em relação ao vencimento", () => {
+    expect(delayLabel(payDelay("2027-01-02", "2026-12-30")!)).toBe("3 dias de antecedência")
+    expect(delayLabel(payDelay("2026-12-30", "2026-12-30")!)).toBe("no dia do vencimento")
+    expect(delayLabel(payDelay("2026-12-29", "2026-12-30")!)).toBe("1 dia de atraso")
+    expect(payDelay(null, "2026-12-30")).toBeNull()
   })
 })

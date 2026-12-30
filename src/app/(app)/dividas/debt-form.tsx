@@ -4,10 +4,10 @@ import { Segmented } from "@/components/seg"
 import { Tip } from "@/components/ui/tooltip"
 import { DateInput } from "@/components/date-input"
 import { Lock, Plus, X } from "@/components/icons"
-import Link from "next/link"
 import { useState } from "react"
 import { Field, fieldClass, FormActions, hide } from "@/components/bits"
 import { FormSelect } from "@/components/form-select"
+import { ShallowLink } from "@/components/route-overlay"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { addDays, daysBetween, today } from "@/lib/domain/dates"
 import { occurrences, splitAmount, stepDate, type Recurrence } from "@/lib/domain/debts"
@@ -64,7 +64,7 @@ const num = (v: string) => Number(v.replace(",", ".")) || 0
 const toText = (n: number) => (n ? n.toFixed(2).replace(".", ",") : "")
 
 /** Valor em reais: aceita só números e uma vírgula (até 2 casas); colar "R$ 1.234,56" vira 1234,56. */
-function MoneyInput({ value, onChange, label, disabled, className }: { value: number; onChange: (n: number) => void; label: string; disabled?: boolean; className?: string }) {
+export function MoneyInput({ value, onChange, label, disabled, className }: { value: number; onChange: (n: number) => void; label: string; disabled?: boolean; className?: string }) {
   const [text, setText] = useState(() => toText(value))
   // o valor pode mudar por fora (item removido acima, valor da recorrência aplicado): o texto acompanha
   if (parseMoney(text) !== value) setText(toText(value))
@@ -396,9 +396,9 @@ export function DebtForm({ action, initial, closeHref, editing, start }: { actio
       )}
 
       <FormActions start={start}>
-        <Link href={closeHref} className={buttonVariants({ variant: "outline", size: "lg" })}>
+        <ShallowLink href={closeHref} className={buttonVariants({ variant: "outline", size: "lg" })}>
           Cancelar
-        </Link>
+        </ShallowLink>
         <Button type="submit" size="lg" disabled={!v.creditor.trim() || (recur ? !(v.recur.amount > 0) || !v.recur.label.trim() : total <= 0)}>
           {editing ? "Salvar alterações" : "Salvar dívida"}
         </Button>

@@ -17,7 +17,10 @@ import { cn } from "@/lib/utils"
 import { ACCOUNTS_HREF, isActive, NAV } from "./nav-items"
 
 export type SidebarAccount = { id: number; name: string; look: AccountLook }
-export type Badges = Record<string, number | "warn" | "danger">
+/** Contagem com gravidade (dívidas em aberto): `tone` pinta o selo e `label` diz tudo por extenso, para a cor não ser o único sinal. */
+type CountBadge = { count: number; tone?: "warn" | "danger"; label: string }
+type Badge = number | "warn" | "danger" | CountBadge
+export type Badges = Record<string, Badge>
 
 /** Dica ao lado do ícone, só com a sidebar recolhida (aberta, o rótulo já está visível). */
 function Tip({ label, show, side = "right", children }: { label: string; show: boolean; side?: "right" | "top" | "bottom"; children: React.ReactElement }) {
@@ -63,8 +66,18 @@ function useActiveIndicator(path: string) {
   return { nav, box }
 }
 
-function BadgeMark({ value, collapsed }: { value?: number | "warn" | "danger"; collapsed: boolean }) {
+const TONE = { warn: "bg-warning text-background", danger: "bg-expense text-background" }
+
+function BadgeMark({ value, collapsed }: { value?: Badge; collapsed: boolean }) {
   if (!value) return null
+  if (typeof value === "object")
+    return collapsed ? (
+      <span className={cn("absolute top-1.5 right-1.5 size-2 rounded-full", value.tone ? TONE[value.tone] : "bg-muted-foreground")} role="img" aria-label={value.label} />
+    ) : (
+      <span className={cn("num ml-auto inline-flex h-5 items-center rounded-full px-[7px] text-[11px] font-semibold", value.tone ? TONE[value.tone] : "bg-foreground/10 text-foreground")} role="img" aria-label={value.label} title={value.label}>
+        {value.count}
+      </span>
+    )
   if (typeof value === "number")
     return collapsed ? (
       <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary" aria-label={`${value} pendentes`} />
@@ -117,6 +130,7 @@ export function NavList({
             // "Contas" só fica ativo no resumo; dentro de uma conta o destaque vai para ela
             const countLabel = `${accounts.length} ${accounts.length === 1 ? "conta" : "contas"}`
             const active = hasAccounts ? path === href : isActive(href, path)
+            const badge = badges[href]
             const link = disabled ? (
               <span aria-disabled="true" title="Em breve" className={cn(itemClass, collapsed && iconOnly, "cursor-not-allowed opacity-50 hover:bg-transparent")}>
                 <Icon className="size-5 shrink-0" />
@@ -129,14 +143,14 @@ export function NavList({
                 {hasAccounts && accounts.length > 0 && !collapsed && (
                   <span className="num -ml-1.5 text-xs font-normal text-muted-foreground" aria-label={countLabel}>{accounts.length}</span>
                 )}
-                <BadgeMark value={badges[href]} collapsed={collapsed} />
+                <BadgeMark value={badge} collapsed={collapsed} />
               </Link>
             )
             return (
               // recolhida, Contas e as suas contas viram uma bandeja só: fica claro que os logos pertencem a ela
               <div key={href} className={cn(collapsed && hasAccounts && accounts.length > 0 && "my-1 rounded-[14px] bg-(--glass) shadow-[inset_0_0_0_1px_var(--glass-b)]")}>
                 <div className="relative grid">
-                  <Tip label={hasAccounts && accounts.length > 0 ? `${label} · ${accounts.length}` : label} show={collapsed}>
+                  <Tip label={hasAccounts && accounts.length > 0 ? `${label} · ${accounts.length}` : typeof badge === "object" ? `${label} · ${badge.label}` : label} show={collapsed}>
                     {link}
                   </Tip>
                   {hasAccounts && accounts.length > 0 && !collapsed && (

@@ -3,7 +3,7 @@ import { aliasedTable, and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte,
 import { cache } from "react"
 import { z } from "zod"
 import { categories, db, debtInstallments, debtItems, debts, transactions } from "@/db"
-import { addDays, addMonths, monthOf, today } from "./domain/dates"
+import { addDays, addMonths, daysBetween, monthOf, today } from "./domain/dates"
 import {
   dueDateOf,
   evaluateDebt,
@@ -61,14 +61,21 @@ export const loadSalary = cache(async () => salaryModel(await salaryDates()))
 
 /** Todas as dívidas ativas (ou também as arquivadas) já avaliadas: totais, vencimentos e situação. */
 export const loadDebts = cache(async (): Promise<{ views: DebtView[]; salary: SalaryModel }> => {
-  await materializeRecurring()
-  const [list, items, insts, salary] = await Promise.all([
-    db.select().from(debts).where(eq(debts.archived, false)).orderBy(asc(debts.createdAt)),
-    db.select().from(debtItems).orderBy(asc(debtItems.date), asc(debtItems.id)),
-    db.select().from(debtInstallments).orderBy(asc(debtInstallments.number)),
-    loadSalary(),
-  ])
   const now = today()
+  const read = () =>
+    Promise.all([
+      db.select().from(debts).where(eq(debts.archived, false)).orderBy(asc(debts.createdAt)),
+      db.select().from(debtItems).orderBy(asc(debtItems.date), asc(debtItems.id)),
+      db.select().from(debtInstallments).orderBy(asc(debtInstallments.number)),
+      loadSalary(),
+    ])
+  let data = await read()
+  // Só espera a geração das recorrentes (e lê de novo) quando alguma ocorrência chegou
+  if (data[0].some((d) => d.recurNext && d.recurNext <= now)) {
+    await materializeRecurring()
+    data = await read()
+  }
+  const [list, items, insts, salary] = data
   const views = list.map((debt): DebtView => {
     const its = items.filter((i) => i.debtId === debt.id)
     const schedule = scheduleOf(debt)
@@ -94,8 +101,8 @@ export const loadDebts = cache(async (): Promise<{ views: DebtView[]; salary: Sa
 })
 
 /**
- * Dívidas recorrentes: cria os itens (e parcelas) das ocorrências cuja data já chegou, até o fim, se houver. Roda a
- * cada carga das dívidas; o compare-and-set em `recurNext` impede que duas cargas simultâneas gerem em dobro.
+ * Dívidas recorrentes: cria os itens (e parcelas) das ocorrências cuja data já chegou, até o fim, se houver. Roda na
+ * carga das dívidas quando há o que gerar; o compare-and-set em `recurNext` impede que duas cargas simultâneas gerem em dobro.
  */
 export async function materializeRecurring() {
   const now = today()
@@ -311,21 +318,52 @@ export const payInput = z.object({
 })
 export type PayInput = z.input<typeof payInput>
 
+/** Dá o vencimento a gravar na parcela paga (data prevista não se grava: a real ainda vai mudar). */
+async function dueFreezer(debtId: number) {
+  const [[debt], salary] = await Promise.all([db.select().from(debts).where(eq(debts.id, debtId)), loadSalary()])
+  if (!debt) throw new Error("Dívida não encontrada")
+  return (row: { number: number; dueOverride: string | null }) => {
+    const calc = dueDateOf(scheduleOf(debt), row.number, salary)
+    return row.dueOverride ?? (calc.estimated ? null : calc.date)
+  }
+}
+
 export async function payInstallment(input: PayInput) {
   const v = payInput.parse(input)
+  const dueOf = await dueFreezer(v.debtId)
   await db.transaction(async (tx) => {
-    const [debt] = await tx.select({ id: debts.id }).from(debts).where(eq(debts.id, v.debtId))
-    if (!debt) throw new Error("Dívida não encontrada")
     if (v.installmentId) {
       const [row] = await tx.select().from(debtInstallments).where(and(eq(debtInstallments.id, v.installmentId), eq(debtInstallments.debtId, v.debtId)))
       if (!row) throw new Error("Parcela não encontrada")
       if (row.paidOn) throw new Error("Esta parcela já foi paga")
-      await tx.update(debtInstallments).set({ amount: v.amount, paidOn: v.date, transactionId: v.transactionId ?? null }).where(eq(debtInstallments.id, row.id))
+      // O vencimento fica gravado: mudar a regra depois não altera o "paga N dias antes / de atraso"
+      await tx.update(debtInstallments).set({ amount: v.amount, paidOn: v.date, transactionId: v.transactionId ?? null, dueOverride: dueOf(row) }).where(eq(debtInstallments.id, row.id))
+      if (v.amount === row.amount) return // pagou o valor da parcela: nada a repartir
     } else {
       const [{ max }] = await tx.select({ max: sql<number>`coalesce(max(${debtInstallments.number}), 0)::int` }).from(debtInstallments).where(eq(debtInstallments.debtId, v.debtId))
       await tx.insert(debtInstallments).values({ debtId: v.debtId, number: max + 1, amount: v.amount, paidOn: v.date, transactionId: v.transactionId ?? null })
     }
     await reflow(tx, v.debtId)
+  })
+}
+
+export const payManyInput = z.object({
+  debtId: z.number().int().positive(),
+  installmentIds: z.array(z.number().int().positive()).min(1).max(500),
+  date: isoDate,
+})
+
+/** Paga várias parcelas da mesma dívida de uma vez, cada uma pelo seu valor (por isso nada é repartido). Tudo ou nada. */
+export async function payInstallments(input: z.input<typeof payManyInput>) {
+  const v = payManyInput.parse(input)
+  const ids = [...new Set(v.installmentIds)]
+  const dueOf = await dueFreezer(v.debtId)
+  await db.transaction(async (tx) => {
+    const rows = await tx.select().from(debtInstallments).where(and(inArray(debtInstallments.id, ids), eq(debtInstallments.debtId, v.debtId)))
+    if (rows.length !== ids.length) throw new Error("Parcela não encontrada")
+    if (rows.some((r) => r.paidOn)) throw new Error("Uma das parcelas já foi paga")
+    const due = sql`case ${debtInstallments.id} ${sql.join(rows.map((r) => sql`when ${r.id}::int then ${dueOf(r)}::date`), sql` `)} end`
+    await tx.update(debtInstallments).set({ paidOn: v.date, transactionId: null, dueOverride: due }).where(inArray(debtInstallments.id, ids))
   })
 }
 
@@ -336,7 +374,7 @@ export async function undoPayment(installmentId: number) {
     if (!row?.paidOn) return
     const [debt] = await tx.select().from(debts).where(eq(debts.id, row.debtId))
     if (debt.scheduleKind === "NONE" && !debt.recurUnit && !(await hasOpenRows(tx, row.debtId))) await tx.delete(debtInstallments).where(eq(debtInstallments.id, row.id))
-    else await tx.update(debtInstallments).set({ paidOn: null, transactionId: null }).where(eq(debtInstallments.id, row.id))
+    else await tx.update(debtInstallments).set({ paidOn: null, transactionId: null, ...(!debt.recurUnit && { dueOverride: null }) }).where(eq(debtInstallments.id, row.id))
     await reflow(tx, row.debtId)
   })
 }
@@ -351,34 +389,58 @@ export const deleteDebt = (id: number) => db.delete(debts).where(eq(debts.id, id
 
 // ---------- Vínculo com transações ----------
 
-/**
- * Saídas que parecem o pagamento da parcela: mesmo valor, perto do vencimento (−5 a +10 dias; sem data, últimos 30
- * dias), ainda não ligadas a nenhuma parcela. O nome do credor no texto sobe a transação na lista.
- */
-export async function matchPayments(row: { amount: number; due: string | null }, creditor: string, limit = 3) {
-  const now = today()
-  const from = row.due ? addDays(row.due, -5) : addDays(now, -30)
-  const to = row.due ? addDays(row.due, 10) : now
-  const linked = db.select({ id: debtInstallments.transactionId }).from(debtInstallments).where(isNotNull(debtInstallments.transactionId))
-  const found = await db
+export type PaymentMatch = { id: number; date: string; description: string; amount: number }
+type MatchRow = { amount: number; due: string | null }
+
+const matchWindow = (row: MatchRow, now: string) => (row.due ? { from: addDays(row.due, -5), to: addDays(row.due, 10) } : { from: addDays(now, -30), to: now })
+
+/** Saídas entre `from` e `to`, com um destes valores, ainda não ligadas a nenhuma parcela (mais recentes primeiro). */
+const unlinkedExpenses = (amounts: number[], from: string, to: string): Promise<PaymentMatch[]> =>
+  db
     .select({ id: transactions.id, date: transactions.date, description: transactions.description, amount: transactions.amount })
     .from(transactions)
     .where(
       and(
         eq(transactions.kind, "EXPENSE"),
         eq(transactions.ignored, false),
-        eq(transactions.amount, -row.amount),
+        inArray(transactions.amount, amounts.map((a) => -a)),
         gte(transactions.date, from),
         lte(transactions.date, to),
-        notInArray(transactions.id, linked),
+        notInArray(transactions.id, db.select({ id: debtInstallments.transactionId }).from(debtInstallments).where(isNotNull(debtInstallments.transactionId))),
       ),
     )
     .orderBy(desc(transactions.date))
-    .limit(20)
+
+function rankMatches(found: PaymentMatch[], row: MatchRow, creditor: string, limit: number) {
   const name = creditor.toLowerCase().split(/\s+/)[0]
   return found
-    .map((t) => ({ t, score: (t.description.toLowerCase().includes(name) ? 0 : 1) * 100 + (row.due ? Math.abs((Date.parse(t.date) - Date.parse(row.due)) / 86_400_000) : 0) }))
+    .map((t) => ({ t, score: (t.description.toLowerCase().includes(name) ? 0 : 1) * 100 + (row.due ? Math.abs(daysBetween(row.due, t.date)) : 0) }))
     .sort((a, b) => a.score - b.score)
     .slice(0, limit)
     .map((x) => x.t)
+}
+
+/**
+ * Saídas que parecem o pagamento da parcela: mesmo valor, perto do vencimento (−5 a +10 dias; sem data, últimos 30
+ * dias), ainda não ligadas a nenhuma parcela. O nome do credor no texto sobe a transação na lista.
+ */
+export async function matchPayments(row: MatchRow, creditor: string, limit = 3) {
+  const { from, to } = matchWindow(row, today())
+  return rankMatches(await unlinkedExpenses([row.amount], from, to), row, creditor, limit)
+}
+
+/** O mesmo para todas as parcelas em aberto, numa consulta só: a tela abre o pagamento sem voltar ao servidor. */
+export async function matchOpenPayments(views: DebtView[]): Promise<Record<number, PaymentMatch[]>> {
+  const now = today()
+  // parcela cujo período de busca ainda não começou não tem o que achar
+  const open = views
+    .flatMap((v) => v.ev.rows.filter((r) => !r.paidOn).map((row) => ({ row, creditor: v.debt.creditor, ...matchWindow(row, now) })))
+    .filter((o) => o.from <= now)
+  if (!open.length) return {}
+  const found = await unlinkedExpenses([...new Set(open.map((o) => o.row.amount))], open.map((o) => o.from).sort()[0], now)
+  return Object.fromEntries(
+    open
+      .map(({ row, creditor, from, to }) => [row.id, rankMatches(found.filter((t) => t.amount === -row.amount && t.date >= from && t.date <= to), row, creditor, 3)] as const)
+      .filter(([, m]) => m.length),
+  )
 }
