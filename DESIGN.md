@@ -259,7 +259,7 @@ Sempre no padrão brasileiro, na tela e nos campos, qualquer que seja o idioma d
 | O quê | Na tela | Como fazer |
 |---|---|---|
 | Data | `05/03/2026` (dd/mm/aaaa) | `dateBR()` de `src/lib/format.ts`; curtas: `dayMonth()` ("6 nov"), `monthLabel()` ("mar/26"), `dayLabel()` |
-| Campo de data | digita `dd/mm/aaaa`, ícone abre o calendário do fluxo | `<DateInput>` de `src/components/date-input.tsx`. Nunca `<input type="date">` cru: ele segue o idioma do navegador e vira mm/dd/yyyy em inglês |
+| Campo de data | digita `dd/mm/aaaa` por partes: clicar (ou ←/→) seleciona o dia, o mês ou o ano e digitar troca só ele; dia que o mês não tem vira o último do mês; ícone abre o calendário do fluxo | `<DateInput>` de `src/components/date-input.tsx`. Nunca `<input type="date">` cru: ele segue o idioma do navegador e vira mm/dd/yyyy em inglês |
 | Valor | `R$ 1.234,56` | `<Money>` / `brl()`; campos aceitam só números |
 | Percentual | `12%`, `12,5%` | `pct()` / `toLocaleString("pt-BR")` |
 | Data e hora | `05/03/2026, 14:30` | `toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })` |
