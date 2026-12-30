@@ -102,6 +102,39 @@ describe("dívidas", () => {
     await expect(debtsLib.payInstallment({ debtId: id, installmentId: row.id, amount: 300, date: now })).rejects.toThrow("já foi paga")
   })
 
+  it("paga várias parcelas de uma vez, cada uma pelo seu valor, e grava o vencimento", async () => {
+    const id = await debtsLib.createDebt({ ...joao, creditor: "Várias", items: [{ description: "x", quantity: 1, unitAmount: 100 }], installments: 3 })
+    const rows = (await find(id)).ev.rows // 33,34 + 33,33 + 33,33
+    await debtsLib.payInstallments({ debtId: id, installmentIds: [rows[0].id, rows[1].id], date: now })
+    const a = await find(id)
+    expect(a.ev).toMatchObject({ paid: 66.67, remaining: 33.33, paidCount: 2 })
+    expect(a.ev.rows.slice(0, 2).map((r) => r.dueOverride)).toEqual(rows.slice(0, 2).map((r) => r.due))
+    // mudar a regra não mexe no vencimento das pagas
+    await debtsLib.updateDebt({ ...joao, id, creditor: "Várias", items: [{ description: "x", quantity: 1, unitAmount: 100 }], installments: 1, schedule: { kind: "FIXED_DAY", day: 20, offsetDays: 1 } })
+    expect((await find(id)).ev.rows.slice(0, 2).map((r) => r.due)).toEqual(rows.slice(0, 2).map((r) => r.due))
+    // desfazer volta a seguir a regra
+    await debtsLib.undoPayment(rows[1].id)
+    expect((await find(id)).ev.rows[1].dueOverride).toBeNull()
+  })
+
+  it("várias parcelas: tudo ou nada, e só da própria dívida", async () => {
+    const id = await debtsLib.createDebt({ ...joao, creditor: "Tudo ou nada" })
+    const other = await debtsLib.createDebt({ ...joao, creditor: "Outra" })
+    const rows = (await find(id)).ev.rows
+    await debtsLib.payInstallments({ debtId: id, installmentIds: [rows[0].id], date: now })
+    await expect(debtsLib.payInstallments({ debtId: id, installmentIds: [rows[0].id, rows[1].id], date: now })).rejects.toThrow("já foi paga")
+    await expect(debtsLib.payInstallments({ debtId: other, installmentIds: [rows[1].id], date: now })).rejects.toThrow("não encontrada")
+    expect((await find(id)).ev.paidCount).toBe(1)
+  })
+
+  it("sugestões em lote batem com a busca de uma parcela", async () => {
+    const id = await debtsLib.createDebt({ ...joao, creditor: "João Lote", mode: "LUMP", items: [{ description: "x", quantity: 1, unitAmount: 300 }], schedule: { kind: "DATE", date: addDays(now, -1), offsetDays: 1 } })
+    const v = await find(id)
+    const row = v.ev.rows[0]
+    expect((await debtsLib.matchOpenPayments([v]))[row.id] ?? []).toEqual(await debtsLib.matchPayments(row, "João Lote", 3))
+    expect((await debtsLib.matchOpenPayments([v]))[row.id]?.length).toBeGreaterThan(0)
+  })
+
   it("editar refaz só as parcelas em aberto e mantém as pagas", async () => {
     const id = await debtsLib.createDebt({ ...joao, creditor: "Edita" })
     const v = await find(id)

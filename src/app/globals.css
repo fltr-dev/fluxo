@@ -101,10 +101,8 @@ aside[data-collapsed="true"] .nav-on {
 
 /* Ação principal: verde com luz de cima e brilho embaixo */
 @utility btn-acc {
-  background-image: linear-gradient(180deg, color-mix(in oklab, var(--primary) 82%, white), var(--primary));
-  box-shadow:
-    0 10px 28px -12px var(--primary),
-    inset 0 1px 0 rgb(255 255 255 / 0.35);
+  /* chapado: cor lisa e um fio interno mais escuro que define a borda; sem gradiente, luz no topo nem brilho embaixo */
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 82%, black);
 }
 
 /* Números e rótulos em Geist Mono (valores, KPIs, overlines) */
@@ -1179,7 +1177,7 @@ html[data-busy] :is([data-slot="sheet-content"], [data-slot="dialog-content"]) :
 }
 
 /* Login. A moeda e os cartões flutuam sobre o fundo da página; com menos movimento, tudo parado.
-   Botão Entrar: o verde aceso com luz fina no topo e uma sombra curta abaixo, sem a nuvem verde do btn-acc
+   Botão Entrar: o verde aceso com luz fina no topo e uma sombra curta abaixo (os demais botões verdes são chapados: btn-acc)
    (fora de camada, vence o utilitário do variant padrão) */
 .btn-login {
   height: 48px;

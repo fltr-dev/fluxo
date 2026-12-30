@@ -134,6 +134,8 @@ export function MobileNav({ signOut, badges, accounts, accountsOpen: initialOpen
     setCookie("sidebar-accounts", v ? "open" : "closed")
   }, [])
   // tela fora da barra (Contas, Metas…) acende o "Mais", onde ela mora
+  const debts = badges["/dividas"]
+  const alert = typeof debts === "object" && debts.tone ? debts : undefined
   const at = MOBILE.findIndex((m) => isActive(m.href, path))
   const on = at < 0 ? MOBILE.length : at
   const tab = (i: number) =>
@@ -157,7 +159,11 @@ export function MobileNav({ signOut, badges, accounts, accountsOpen: initialOpen
         ))}
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger className={tab(MOBILE.length)}>
-            <Menu className="size-[22px]" />
+            <span className="relative">
+              <Menu className="size-[22px]" />
+              {/* dívida em atraso ou vencendo: Dívidas mora aqui dentro, então o aviso aparece no "Mais" */}
+              {alert && <span className={cn("absolute -top-0.5 -right-1 size-2 rounded-full", alert.tone === "danger" ? "bg-expense" : "bg-warning")} role="img" aria-label={`Dívidas: ${alert.label}`} />}
+            </span>
             Mais
           </SheetTrigger>
           <SheetContent side="right" className="w-72 gap-0 p-0">

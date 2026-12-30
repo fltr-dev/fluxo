@@ -131,6 +131,16 @@ export function rowStatus(due: string | null, paidOn: string | null, today: stri
   return daysBetween(today, due) <= SOON_DAYS ? "soon" : "open"
 }
 
+/** Dias entre o vencimento e o pagamento: negativo = adiantada, 0 = no dia, positivo = atrasada; null = sem vencimento. */
+export const payDelay = (due: string | null, paidOn: string) => (due ? daysBetween(due, paidOn) : null)
+
+/** "3 dias de antecedência", "no dia do vencimento", "1 dia de atraso". */
+export function delayLabel(days: number) {
+  if (days === 0) return "no dia do vencimento"
+  const n = Math.abs(days)
+  return `${n} ${n === 1 ? "dia" : "dias"} ${days < 0 ? "de antecedência" : "de atraso"}`
+}
+
 export type EvaluatedDebt = {
   id: number
   total: number

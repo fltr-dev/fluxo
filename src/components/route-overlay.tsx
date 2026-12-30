@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useRef, useState, useSyncExternalStore } from "react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -12,21 +13,41 @@ import { cn } from "@/lib/utils"
 // Rodapé de ações: use <FormActions> (components/bits) como último filho. Ele fica colado ao fim da área rolável,
 // com os botões no canto inferior direito.
 
-type Props = { closeHref: string; title: React.ReactNode; description?: React.ReactNode; children: React.ReactNode; className?: string }
+//
+// `shallow`: para telas que já têm no navegador os dados do modal (ex.: Dívidas). Abrir (`ShallowLink`) e fechar só
+// trocam a URL, sem ir ao servidor; o componente lê `useSearchParams`.
+
+/** Troca a URL sem ir ao servidor (o Next.js mantém `useSearchParams` e o botão voltar em dia). */
+export const goShallow = (href: string) => window.history.pushState(null, "", href)
+
+/** Link que só troca a URL; Ctrl+clique e "abrir em nova aba" seguem normais. */
+export const ShallowLink = ({ href, ...props }: Omit<React.ComponentProps<typeof Link>, "href"> & { href: string }) => (
+  <Link
+    {...props}
+    href={href}
+    prefetch={false}
+    onNavigate={(e) => {
+      e.preventDefault()
+      goShallow(href)
+    }}
+  />
+)
+
+type Props = { closeHref: string; shallow?: boolean; title: React.ReactNode; description?: React.ReactNode; children: React.ReactNode; className?: string }
 
 /** Fecha com animação: primeiro some (data-closed) e só navega para `closeHref` quando a animação termina. */
-function useAnimatedClose(closeHref: string) {
+function useAnimatedClose(closeHref: string, shallow?: boolean) {
   const router = useRouter()
   const [open, setOpen] = useState(true)
   return {
     open,
     onOpenChange: (o: boolean) => !o && setOpen(false),
-    onOpenChangeComplete: (o: boolean) => !o && router.push(closeHref, { scroll: false }),
+    onOpenChangeComplete: (o: boolean) => !o && (shallow ? goShallow(closeHref) : router.push(closeHref, { scroll: false })),
   }
 }
 
-export function RouteDialog({ closeHref, title, description, children, className }: Props) {
-  const root = useAnimatedClose(closeHref)
+export function RouteDialog({ closeHref, shallow, title, description, children, className }: Props) {
+  const root = useAnimatedClose(closeHref, shallow)
   return (
     <Dialog {...root}>
       <DialogContent className={cn("max-h-[calc(100svh-2rem)] gap-5 overflow-y-auto p-6 sm:max-w-lg", className)}>
@@ -62,8 +83,8 @@ const CLOSE_AT = 96 // px arrastados para baixo que fecham o painel
  * Painel de detalhe: lateral no computador, bottom sheet no celular (alça, até 90% da tela, arrastar para baixo
  * fecha, respeita a área segura do iPhone).
  */
-export function RouteSheet({ closeHref, title, description, children, className }: Props) {
-  const root = useAnimatedClose(closeHref)
+export function RouteSheet({ closeHref, shallow, title, description, children, className }: Props) {
+  const root = useAnimatedClose(closeHref, shallow)
   const mobile = useIsMobile()
   const close = () => root.onOpenChange(false)
   const [dy, setDy] = useState<number | null>(null)
