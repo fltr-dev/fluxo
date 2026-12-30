@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isoFromBR, maskDateBR, parseMoney } from "./format"
+import { isoFromBR, parseMoney } from "./format"
 
 describe("parseMoney", () => {
   it("tira moeda e texto e entende o separador decimal", () => {
@@ -14,11 +14,6 @@ describe("parseMoney", () => {
 })
 
 describe("datas dd/mm/aaaa", () => {
-  it("mascara enquanto digita", () => {
-    expect(maskDateBR("0503")).toBe("05/03")
-    expect(maskDateBR("05/03/2026x9")).toBe("05/03/2026")
-    expect(maskDateBR("")).toBe("")
-  })
   it("converte para ISO só datas completas e reais", () => {
     expect(isoFromBR("05/03/2026")).toBe("2026-03-05")
     expect(isoFromBR("29/02/2028")).toBe("2028-02-29")
